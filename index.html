@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#9333ea" />
+    <title>Orchid IoT · Plataforma de Control Vehicular</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="./css/styles.css" />
+    <link rel="stylesheet" href="./css/mobile.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Saltar al contenido principal</a>
+
+    <!-- HEADER MINIMALISTA: únicamente marca compacta + exactamente 3 indicadores (API, RDS, WSS) -->
+    <header class="orchid-header">
+      <div class="container-xl orchid-header__inner">
+        <div class="orchid-brand">
+          <img
+            src="./assets/favicon.svg"
+            alt="Emblema Orchid IoT"
+            width="30"
+            height="30"
+            class="orchid-brand__icon"
+          />
+          <span class="orchid-brand__title">Orchid IoT</span>
+        </div>
+
+        <div class="link-pills" aria-label="Estado de enlaces del sistema">
+          <span
+            id="link-api"
+            class="link-pill"
+            data-state="warn"
+            role="status"
+            aria-live="polite"
+            title="API: Verificando"
+            aria-label="API: Verificando"
+          >
+            <span class="link-dot" aria-hidden="true"></span>
+            <span class="link-key">API</span>
+            <span id="link-api-text" class="link-val">Verificando</span>
+          </span>
+
+          <span
+            id="link-rds"
+            class="link-pill"
+            data-state="warn"
+            role="status"
+            aria-live="polite"
+            title="RDS: Sin verificar"
+            aria-label="RDS: Sin verificar"
+          >
+            <span class="link-dot" aria-hidden="true"></span>
+            <span class="link-key">RDS</span>
+            <span id="link-rds-text" class="link-val">Sin verificar</span>
+          </span>
+
+          <span
+            id="link-wss"
+            class="link-pill"
+            data-state="warn"
+            role="status"
+            aria-live="polite"
+            title="WSS: Desconectado"
+            aria-label="WSS: Desconectado"
+          >
+            <span class="link-dot" aria-hidden="true"></span>
+            <span class="link-key">WSS</span>
+            <span id="link-wss-text" class="link-val">Desconectado</span>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- NAVEGACIÓN SECUNDARIA + CONTEXTO DE SESIÓN (FUERA DEL HEADER) -->
+    <nav class="orchid-subnav" aria-label="Navegación principal">
+      <div class="container-xl orchid-subnav__inner">
+        <div class="nav-pills-scroll" role="tablist" aria-label="Vistas de la plataforma">
+          <button
+            type="button"
+            class="nav-pill"
+            role="tab"
+            data-view="acceso"
+            data-roles="ANONIMO"
+            aria-selected="false"
+          >
+            Acceso
+          </button>
+          <button
+            type="button"
+            class="nav-pill"
+            role="tab"
+            data-view="exhibicion"
+            data-roles="ANONIMO,INVITADO,OPERADOR,ADMIN"
+            aria-selected="false"
+          >
+            Exhibición
+          </button>
+          <button
+            type="button"
+            class="nav-pill d-none"
+            role="tab"
+            data-view="unidades"
+            data-roles="OPERADOR"
+            aria-selected="false"
+          >
+            Mis Vehículos
+          </button>
+          <button
+            type="button"
+            class="nav-pill d-none"
+            role="tab"
+            data-view="admin"
+            data-roles="ADMIN"
+            aria-selected="false"
+          >
+            Admin
+          </button>
+          <button
+            type="button"
+            class="nav-pill d-none"
+            role="tab"
+            data-view="mando"
+            data-roles="INVITADO,OPERADOR,ADMIN"
+            aria-selected="false"
+          >
+            Mando
+          </button>
+          <button
+            type="button"
+            class="nav-pill d-none"
+            role="tab"
+            data-view="secuencias"
+            data-roles="INVITADO,OPERADOR,ADMIN"
+            aria-selected="false"
+          >
+            Secuencias
+          </button>
+          <button
+            type="button"
+            class="nav-pill d-none"
+            role="tab"
+            data-view="monitoreo"
+            data-roles="INVITADO,OPERADOR,ADMIN"
+            aria-selected="false"
+          >
+            Monitoreo
+          </button>
+          <a id="nav-gemelo" class="nav-pill nav-pill--gemelo" href="./estudio-gemelo.html">
+            ✦ Gemelo 3D
+          </a>
+        </div>
+
+        <div class="session-cluster">
+          <span
+            id="session-chip"
+            class="session-chip"
+            data-state="warn"
+            title="Estado de sesión: Sin sesión"
+            aria-label="Estado de sesión: Sin sesión"
+          >
+            <span class="link-dot" aria-hidden="true"></span>
+            <span id="session-text">Sin sesión</span>
+          </span>
+          <button id="btn-login-nav" type="button" class="btn btn-orchid btn-sm">Ingresar</button>
+          <button id="btn-logout" type="button" class="btn btn-soft btn-sm d-none">Salir</button>
+        </div>
+      </div>
+    </nav>
+
+    <!-- BANNER CONTEXTUAL DE RESERVA DE INVITADO (FUERA DEL HEADER) -->
+    <section id="guest-banner" class="guest-banner d-none" aria-live="polite">
+      <div class="container-xl guest-banner__inner">
+        <div class="guest-banner__info">
+          <span class="badge-soft badge-soft--pink">Sesión Invitado</span>
+          <strong id="guest-banner-unit">Unidad en exhibición</strong>
+        </div>
+        <div class="guest-banner__actions">
+          <span id="guest-timer" class="guest-timer" data-level="ok">00:00</span>
+          <button id="btn-guest-finish" type="button" class="btn btn-soft btn-sm">
+            Terminar prueba
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <main id="main-content" class="container-xl orchid-main">
+      <!-- BARRA DE UNIDAD ACTIVA (visible solo en Mando, Secuencias y Monitoreo) -->
+      <section id="active-unit-bar" class="orchid-card unit-bar d-none" aria-label="Unidad activa y controles de enlace">
+        <div class="unit-bar__left">
+          <span
+            id="hw-pill"
+            class="link-pill"
+            data-state="warn"
+            role="status"
+            aria-live="polite"
+            title="Hardware físico: Sin verificar"
+            aria-label="Hardware físico: Sin verificar"
+          >
+            <span class="link-dot" aria-hidden="true"></span>
+            <span class="link-key">HW</span>
+            <span id="hw-text" class="link-val">Sin verificar</span>
+          </span>
+
+          <div class="unit-bar__selector">
+            <label for="vehicle-select" class="visually-hidden">Unidad activa</label>
+            <select id="vehicle-select" class="field-input field-input--compact"></select>
+            <span id="vehicle-meta" class="tile-sub">Selecciona una unidad</span>
+          </div>
+        </div>
+
+        <div class="unit-bar__right">
+          <div id="hero-chip" class="hero-chip" data-moving="false">
+            <strong id="hero-text">En espera</strong>
+            <span id="hero-sub">Listo para operar</span>
+          </div>
+
+          <div class="unit-bar__tools">
+            <label for="origin-select" class="visually-hidden">Origen del comando</label>
+            <select id="origin-select" class="field-input field-input--compact" title="Origen de envío">
+              <option value="WEB" selected>Origen: WEB</option>
+              <option value="CV">Origen: CV</option>
+            </select>
+            <button id="btn-reconnect-ws" type="button" class="btn btn-soft btn-sm">Reconectar</button>
+            <button id="btn-fullscreen" type="button" class="btn btn-soft btn-sm">Pantalla</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 1: ACCESO (LOGIN / REGISTRO / GOOGLE CONDICIONAL) -->
+      <section data-view-section="acceso" class="view-section">
+        <div class="auth-layout">
+          <article class="orchid-card auth-hero">
+            <span class="badge-soft badge-soft--pink mb-2">✦ Control IoT &amp; Gemelo Digital</span>
+            <h1 class="auth-hero__title">Controla tu flota vehicular con estilo y precisión en vivo</h1>
+            <p class="auth-hero__desc">
+              Opera unidades reales vía WebSockets seguros, crea presets temporizados, programa rutinas autónomas
+              y visualiza cada movimiento en tiempo real en el Gemelo 3D.
+            </p>
+            <div class="auth-hero__actions">
+              <button id="btn-go-exhibicion" type="button" class="btn btn-orchid">
+                Explorar Exhibición como Invitado
+              </button>
+              <a class="btn btn-soft" href="./estudio-gemelo.html">Abrir Gemelo 3D</a>
+            </div>
+            <div class="auth-hero__visual">
+              <img
+                src="./assets/modelo-orquidea-grua.svg"
+                alt="Vehículo IoT Orquídea Grúa"
+                class="auth-hero__img"
+              />
+            </div>
+          </article>
+
+          <article class="orchid-card auth-panel">
+            <div id="return-gemelo-notice" class="alert-soft alert-soft--info d-none mb-3">
+              Inicia sesión para regresar automáticamente al Estudio Gemelo 3D con tu unidad activa.
+            </div>
+
+            <div class="auth-tabs" role="tablist" aria-label="Modo de acceso">
+              <button
+                id="tab-login"
+                type="button"
+                role="tab"
+                class="btn btn-chip is-active"
+                aria-selected="true"
+              >
+                Iniciar sesión
+              </button>
+              <button
+                id="tab-register"
+                type="button"
+                role="tab"
+                class="btn btn-chip"
+                aria-selected="false"
+              >
+                Crear cuenta
+              </button>
+            </div>
+
+            <form id="form-login" class="auth-form" novalidate>
+              <div class="field">
+                <label class="field-label" for="login-email">Correo electrónico</label>
+                <input
+                  id="login-email"
+                  name="email"
+                  type="email"
+                  class="field-input"
+                  autocomplete="email"
+                  placeholder="tu@correo.com"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label class="field-label" for="login-password">Contraseña</label>
+                <input
+                  id="login-password"
+                  name="password"
+                  type="password"
+                  class="field-input"
+                  autocomplete="current-password"
+                  placeholder="••••••••"
+                  minlength="6"
+                  required
+                />
+              </div>
+              <div id="login-error" class="alert-soft alert-soft--danger d-none" role="alert"></div>
+              <button type="submit" class="btn btn-orchid w-100">Entrar a la plataforma</button>
+            </form>
+
+            <form id="form-register" class="auth-form d-none" novalidate>
+              <div class="field">
+                <label class="field-label" for="reg-nombre">Nombre completo</label>
+                <input
+                  id="reg-nombre"
+                  name="nombre"
+                  type="text"
+                  class="field-input"
+                  autocomplete="name"
+                  placeholder="Tu nombre"
+                  minlength="2"
+                  maxlength="120"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label class="field-label" for="reg-email">Correo electrónico</label>
+                <input
+                  id="reg-email"
+                  name="email"
+                  type="email"
+                  class="field-input"
+                  autocomplete="email"
+                  placeholder="tu@correo.com"
+                  required
+                />
+              </div>
+              <div class="field">
+                <label class="field-label" for="reg-password">Contraseña (mínimo 8 caracteres)</label>
+                <input
+                  id="reg-password"
+                  name="password"
+                  type="password"
+                  class="field-input"
+                  autocomplete="new-password"
+                  placeholder="Mínimo 8 caracteres"
+                  minlength="8"
+                  maxlength="72"
+                  required
+                />
+              </div>
+              <div id="register-error" class="alert-soft alert-soft--danger d-none" role="alert"></div>
+              <button type="submit" class="btn btn-orchid w-100">Registrar cuenta de Operador</button>
+            </form>
+
+            <!-- Oculto automáticamente si /api/auth/providers devuelve google_enabled: false -->
+            <div id="google-wrap" class="google-wrap d-none">
+              <div class="divider-soft"><span>o continúa con</span></div>
+              <div id="google-button-slot" class="google-slot"></div>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- VISTA 2: EXHIBICIÓN PÚBLICA / INVITADOS -->
+      <section data-view-section="exhibicion" class="view-section d-none">
+        <div id="exhibicion-root"></div>
+      </section>
+
+      <!-- VISTA 3: MIS VEHÍCULOS (OPERADOR) -->
+      <section data-view-section="unidades" class="view-section d-none">
+        <div id="owner-root"></div>
+      </section>
+
+      <!-- VISTA 4: MANDO INTERACTIVO -->
+      <section data-view-section="mando" class="view-section d-none">
+        <div id="mando-alert" class="alert-soft alert-soft--warn d-none mb-3" role="alert"></div>
+
+        <div id="routine-banner" class="alert-soft alert-soft--info d-none mb-3" role="status" aria-live="polite">
+          <span id="routine-banner-text"></span>
+          <button id="btn-cancel-routine-mando" type="button" class="btn btn-soft btn-sm">
+            Detener rutina
+          </button>
+        </div>
+
+        <div class="mando-grid">
+          <!-- Columna izquierda: Joystick + D-Pad + DETENER -->
+          <article class="orchid-card mando-primary">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title-orchid">Mando de Conducción</h2>
+                <p class="card-sub-orchid mb-0">
+                  Teclado: W/A/S/D o flechas · Q/E brazo · Espacio/Esc para DETENER.
+                </p>
+              </div>
+              <span class="badge-soft badge-soft--violet">Táctil + Teclado</span>
+            </div>
+
+            <div class="controls-stage">
+              <div class="joystick-box">
+                <div
+                  id="joystick-track"
+                  class="joystick-track"
+                  role="application"
+                  aria-label="Joystick analógico de conducción"
+                >
+                  <span class="joy-mark joy-mark--n" aria-hidden="true">▲</span>
+                  <span class="joy-mark joy-mark--s" aria-hidden="true">▼</span>
+                  <span class="joy-mark joy-mark--w" aria-hidden="true">◀</span>
+                  <span class="joy-mark joy-mark--e" aria-hidden="true">▶</span>
+                  <div id="joystick-knob" class="joystick-knob">✦</div>
+                </div>
+                <span class="tile-sub">Arrastra y suelta para detener</span>
+              </div>
+
+              <div class="dpad-grid" role="group" aria-label="Cruceta direccional y brazo">
+                <button type="button" class="dpad-btn" data-code="8" aria-label="Diagonal izquierda">↖</button>
+                <button type="button" class="dpad-btn" data-code="1" aria-label="Avanzar">▲</button>
+                <button type="button" class="dpad-btn" data-code="7" aria-label="Diagonal derecha">↗</button>
+
+                <button type="button" class="dpad-btn" data-code="3" aria-label="Girar izquierda">◀</button>
+                <button type="button" class="dpad-btn dpad-btn--stop" data-code="12" aria-label="Detener">■</button>
+                <button type="button" class="dpad-btn" data-code="4" aria-label="Girar derecha">▶</button>
+
+                <button type="button" class="dpad-btn" data-code="5" aria-label="Alzar pala">↑ Pala</button>
+                <button type="button" class="dpad-btn" data-code="2" aria-label="Retroceder">▼</button>
+                <button type="button" class="dpad-btn" data-code="6" aria-label="Bajar pala">↓ Pala</button>
+              </div>
+            </div>
+
+            <button id="btn-emergency-stop" type="button" class="btn-emergency">
+              ■ DETENER EMERGENCIA (ESPACIO / ESC)
+            </button>
+          </article>
+
+          <!-- Columna derecha: Auxiliares + Presets + Pulso manual -->
+          <div class="mando-side">
+            <article class="orchid-card">
+              <h3 class="card-title-orchid">Auxiliares y Energía</h3>
+              <p class="card-sub-orchid">Luces, sonido, rutinas rápidas y control de energía (doble toque al apagar).</p>
+              <div id="aux-grid" class="aux-grid"></div>
+            </article>
+
+            <article class="orchid-card">
+              <h3 class="card-title-orchid">Presets Temporizados</h3>
+              <p class="card-sub-orchid">Movimientos con duración fija y paro automático.</p>
+              <div id="preset-grid" class="aux-grid"></div>
+            </article>
+
+            <article class="orchid-card">
+              <h3 class="card-title-orchid">Pulso Temporizado Directo</h3>
+              <div class="pulse-row">
+                <label for="pulse-cmd" class="visually-hidden">Movimiento para pulso</label>
+                <select id="pulse-cmd" class="field-input"></select>
+                <label for="pulse-ms" class="visually-hidden">Duración en milisegundos</label>
+                <input
+                  id="pulse-ms"
+                  type="number"
+                  class="field-input pulse-ms-input"
+                  min="100"
+                  max="10000"
+                  step="100"
+                  value="800"
+                  title="Duración en ms"
+                />
+                <button id="btn-run-pulse" type="button" class="btn btn-orchid">Enviar pulso</button>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- VISTA 5: SECUENCIAS / RUTINAS AUTÓNOMAS -->
+      <section data-view-section="secuencias" class="view-section d-none">
+        <div class="two-col-grid">
+          <article class="orchid-card">
+            <div class="card-head">
+              <div>
+                <h2 class="card-title-orchid">Rutinas Disponibles</h2>
+                <p class="card-sub-orchid mb-0">Secuencias de fábrica y privadas listas para ejecutar.</p>
+              </div>
+              <button id="btn-cancel-routine" type="button" class="btn btn-danger-soft btn-sm">
+                Detener rutina
+              </button>
+            </div>
+            <div id="seq-list" class="tile-stack"></div>
+          </article>
+
+          <article class="orchid-card">
+            <div class="card-head">
+              <div>
+                <h3 id="seq-timeline-title" class="card-title-orchid">Línea de tiempo en vivo</h3>
+                <p id="seq-timeline-status" class="card-sub-orchid mb-0">En espera</p>
+              </div>
+              <span class="badge-soft badge-soft--violet">WSS Live</span>
+            </div>
+            <ol id="seq-timeline" class="timeline-list">
+              <li class="empty-note">Selecciona y ejecuta una rutina para verla en vivo.</li>
+            </ol>
+          </article>
+        </div>
+      </section>
+
+      <!-- VISTA 6: MONITOREO Y TELEMETRÍA -->
+      <section data-view-section="monitoreo" class="view-section d-none">
+        <article class="orchid-card mb-3">
+          <div class="card-head">
+            <div>
+              <h2 class="card-title-orchid">Flujo en Vivo de Comandos</h2>
+              <p class="card-sub-orchid mb-0">Correlación en tiempo real: Solicitud → Confirmación HTTP → Difusión WSS.</p>
+            </div>
+            <button id="btn-diag" type="button" class="btn btn-soft btn-sm">Verificar salud RDS</button>
+          </div>
+
+          <div class="pipeline-grid">
+            <div class="pipeline-box">
+              <span class="pipeline-label">1. Comando solicitado</span>
+              <strong id="pipe-req-name">—</strong>
+              <span id="pipe-req-meta" class="tile-sub">Sin envíos</span>
+            </div>
+            <div class="pipeline-box">
+              <span class="pipeline-label">2. Aceptación HTTP</span>
+              <strong id="pipe-http-name">—</strong>
+              <span id="pipe-http-meta" class="tile-sub">En espera</span>
+            </div>
+            <div class="pipeline-box">
+              <span class="pipeline-label">3. Último evento WSS</span>
+              <strong id="pipe-ws-name">—</strong>
+              <span id="pipe-ws-meta" class="tile-sub">Sin difusión</span>
+            </div>
+          </div>
+
+          <div class="diag-grid mt-3">
+            <div class="diag-item"><span>REST</span><strong id="diag-rest">--</strong></div>
+            <div class="diag-item"><span>WSS</span><strong id="diag-ws">--</strong></div>
+            <div class="diag-item"><span>Latencia</span><strong id="diag-latency">-- ms</strong></div>
+            <div class="diag-item"><span>HTTP</span><strong id="diag-http">--</strong></div>
+            <div class="diag-item"><span>Reconexiones</span><strong id="diag-reconnects">0</strong></div>
+            <div class="diag-item"><span>Último WSS</span><strong id="diag-last-ws">Ninguno</strong></div>
+          </div>
+        </article>
+
+        <div class="two-col-grid">
+          <article class="orchid-card">
+            <div class="card-head">
+              <h3 class="card-title-orchid mb-0">Consola de Actividad</h3>
+              <button id="btn-clear-log" type="button" class="btn btn-soft btn-sm">Limpiar</button>
+            </div>
+            <div id="console-log" class="console-box" aria-live="polite"></div>
+          </article>
+
+          <article class="orchid-card">
+            <div class="card-head">
+              <h3 class="card-title-orchid mb-0">Historial Reciente</h3>
+              <div class="btn-cluster">
+                <label for="history-origin" class="visually-hidden">Filtrar por origen</label>
+                <select id="history-origin" class="field-input field-input--compact">
+                  <option value="">Todos los orígenes</option>
+                  <option value="WEB">WEB</option>
+                  <option value="CV">CV</option>
+                  <option value="VOZ">VOZ</option>
+                  <option value="SENSOR">SENSOR</option>
+                  <option value="SECUENCIA">SECUENCIA</option>
+                </select>
+                <button id="btn-refresh-history" type="button" class="btn btn-soft btn-sm">Actualizar</button>
+              </div>
+            </div>
+            <div id="history-table"></div>
+          </article>
+        </div>
+      </section>
+
+      <!-- VISTA 7: PANEL ADMINISTRATIVO (8 PESTAÑAS) -->
+      <section data-view-section="admin" class="view-section d-none">
+        <div id="admin-root"></div>
+      </section>
+    </main>
+
+    <!-- DIÁLOGO MODAL NATIVO PARA FORMULARIOS CRUD Y CONFIRMACIONES -->
+    <dialog id="form-dialog" class="orchid-dialog">
+      <form method="dialog" class="orchid-dialog__form">
+        <header class="orchid-dialog__head">
+          <h3 data-dialog-title class="card-title-orchid mb-0">Formulario</h3>
+        </header>
+        <p data-dialog-note class="dialog-note d-none"></p>
+        <div data-dialog-fields class="dialog-fields"></div>
+        <footer class="orchid-dialog__foot">
+          <button type="button" data-dialog-cancel class="btn btn-soft">Cancelar</button>
+          <button type="submit" data-dialog-submit class="btn btn-orchid">Guardar</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <div id="toast-stack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+    <footer class="orchid-footer">
+      <div class="container-xl orchid-footer__inner">
+        <span>Desarrollado por Jetsamin Bello Gonzales · Plataforma de Control IoT · 2026</span>
+      </div>
+    </footer>
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>

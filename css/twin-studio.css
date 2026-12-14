@@ -1,0 +1,283 @@
+/* ==========================================================================
+   Orchid IoT · Estilos del Estudio Gemelo Digital 3D (`estudio-gemelo.html`)
+   Coherente con "Soft Lavender & Orchid Girlie Tech" y mobile-first WCAG
+   ========================================================================== */
+
+.studio-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.studio-bar__group {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  flex-wrap: wrap;
+}
+
+.studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+  gap: 1.1rem;
+  align-items: start;
+}
+
+.viewport-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+}
+
+.twin-viewport {
+  position: relative;
+  width: 100%;
+  height: clamp(320px, 54vh, 520px);
+  border-radius: 18px;
+  overflow: hidden;
+  border: 1px solid var(--orchid-border-strong);
+  background: linear-gradient(160deg, #faf5ff 0%, #f3e8ff 65%, #fdf2f8 100%);
+  box-shadow: inset 0 6px 20px rgba(147, 51, 234, 0.10);
+  touch-action: none;
+}
+
+.twin-canvas {
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
+  touch-action: none;
+}
+
+.viewport-hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.camera-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.telemetry-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+  gap: 0.5rem;
+}
+
+.tele-cell {
+  padding: 0.52rem 0.72rem;
+  border-radius: 14px;
+  border: 1px solid var(--orchid-border);
+  background: rgba(255, 255, 255, 0.9);
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.tele-cell span {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--ink-secondary);
+}
+
+.tele-cell strong {
+  font-size: 0.86rem;
+  color: var(--ink-main);
+}
+
+.studio-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.modality-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.4rem;
+  margin-bottom: 0.9rem;
+}
+
+.modality-tabs .btn-chip {
+  padding-inline: 0.45rem;
+  font-size: 0.82rem;
+}
+
+.modality-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.twin-dpad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+  max-width: 290px;
+  margin-inline: auto;
+  width: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.joint-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 0.85rem;
+  border-radius: 16px;
+  background: rgba(243, 232, 255, 0.52);
+  border: 1px solid var(--orchid-border);
+}
+
+.slider-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.slider-row__head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.slider-row input[type="range"] {
+  width: 100%;
+  min-height: 36px;
+  accent-color: var(--orchid-primary);
+}
+
+/* Visión CV */
+.cv-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1px solid var(--orchid-border-strong);
+  background: #2e1065;
+}
+
+.cv-video,
+.cv-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scaleX(-1);
+}
+
+.cv-progress-wrap {
+  height: 10px;
+  border-radius: 999px;
+  background: #ede9fe;
+  overflow: hidden;
+  border: 1px solid var(--orchid-border);
+}
+
+.cv-progress-bar {
+  height: 100%;
+  width: 0%;
+  background: var(--orchid-cta);
+  transition: width 0.08s linear;
+}
+
+.gesture-legend {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.4rem;
+  font-size: 0.78rem;
+  color: var(--ink-secondary);
+}
+
+/* Sensores */
+.sensor-readout {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+
+.sim-details {
+  border-radius: 14px;
+  border: 1px solid var(--orchid-border);
+  background: rgba(255, 255, 255, 0.85);
+  padding: 0.75rem;
+}
+
+.sim-details summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.86rem;
+  color: var(--ink-main);
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+
+/* Voz IA */
+.voice-wave {
+  width: 100%;
+  height: 76px;
+  border-radius: 14px;
+  border: 1px solid var(--orchid-border);
+  background: #faf5ff;
+  display: block;
+}
+
+.voice-proposal {
+  padding: 0.85rem;
+  border-radius: 16px;
+  border: 1px solid var(--orchid-border-strong);
+  background: linear-gradient(135deg, #faf5ff 0%, #fdf2f8 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.arm-toggle[data-armed="true"] {
+  background: var(--emergency-grad);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.studio-log {
+  min-height: 130px;
+  max-height: 185px;
+}
+
+@media (max-width: 991.98px) {
+  .studio-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 767.98px) {
+  .twin-viewport {
+    height: 310px;
+  }
+
+  .modality-tabs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .gesture-legend {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .studio-bar__group {
+    width: 100%;
+  }
+}

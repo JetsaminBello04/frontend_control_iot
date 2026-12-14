@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#9333ea" />
+    <title>Estudio Gemelo 3D · Orchid IoT</title>
+    <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Quicksand:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+      integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH"
+      crossorigin="anonymous"
+    />
+    <link rel="stylesheet" href="./css/styles.css" />
+    <link rel="stylesheet" href="./css/mobile.css" />
+    <link rel="stylesheet" href="./css/twin-studio.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <a class="skip-link" href="#twin-main">Saltar al estudio 3D</a>
+
+    <!-- HEADER MINIMALISTA OBLIGATORIO: únicamente marca compacta + API, RDS, WSS -->
+    <header class="orchid-header">
+      <div class="container-xl orchid-header__inner">
+        <div class="orchid-brand">
+          <img
+            src="./assets/favicon.svg"
+            alt="Emblema Orchid IoT"
+            width="30"
+            height="30"
+            class="orchid-brand__icon"
+          />
+          <span class="orchid-brand__title">Orchid IoT</span>
+        </div>
+
+        <div class="link-pills" aria-label="Estado de enlaces del sistema">
+          <span
+            id="link-api"
+            class="link-pill"
+            data-state="warn"
+            role="status"
+            aria-live="polite"
+            title="API: Verificando"
+            aria-label="API: Verificando"
+          >
+            <span class="link-dot" aria-hidden="true"></span>
+            <span class="link-key">API</span>
+            <span id="link-api-text" class="link-val">Verificando</span>
+          </span>
+
+          <span
+            id="link-rds"
+            class="link-pill"
+            data-state="warn"
+            role="status"
+            aria-live="polite"
+            title="RDS: Sin verificar"
+            aria-label="RDS: Sin verificar"
+          >
+            <span class="link-dot" aria-hidden="true"></span>
+            <span class="link-key">RDS</span>
+            <span id="link-rds-text" class="link-val">Sin verificar</span>
+          </span>
+
+          <span
+            id="link-wss"
+            class="link-pill"
+            data-state="warn"
+            role="status"
+            aria-live="polite"
+            title="WSS: Desconectado"
+            aria-label="WSS: Desconectado"
+          >
+            <span class="link-dot" aria-hidden="true"></span>
+            <span class="link-key">WSS</span>
+            <span id="link-wss-text" class="link-val">Desconectado</span>
+          </span>
+        </div>
+      </div>
+    </header>
+
+    <!-- BARRA DE CONTEXTO DEL ESTUDIO (FUERA DEL HEADER) -->
+    <nav class="orchid-subnav" aria-label="Navegación del Estudio Gemelo 3D">
+      <div class="container-xl orchid-subnav__inner">
+        <div class="nav-pills-scroll">
+          <a id="btn-back-panel" class="nav-pill" href="./index.html">← Panel</a>
+          <span class="nav-pill is-active" aria-current="page">✦ Gemelo 3D (1:64)</span>
+        </div>
+
+        <div class="session-cluster">
+          <span
+            id="twin-session-chip"
+            class="session-chip"
+            data-state="warn"
+            title="Sesión: Modo invitado / local"
+            aria-label="Sesión: Modo invitado / local"
+          >
+            <span class="link-dot" aria-hidden="true"></span>
+            <span id="twin-session-text">Sin sesión</span>
+          </span>
+          <a id="twin-login-link" class="btn btn-orchid btn-sm" href="./index.html?view=acceso&amp;returnTo=gemelo">
+            Iniciar sesión
+          </a>
+        </div>
+      </div>
+    </nav>
+
+    <main id="twin-main" class="container-xl orchid-main">
+      <!-- BARRA DE MODO DEMO/REAL, UNIDAD Y SEGURIDAD (FUERA DEL HEADER) -->
+      <section class="orchid-card studio-bar" aria-label="Configuración de enlace y modo del Gemelo 3D">
+        <div class="studio-bar__group">
+          <div class="chip-group" role="group" aria-label="Modo del Gemelo Digital">
+            <button id="btn-mode-demo" type="button" class="btn btn-chip is-active">Modo DEMO</button>
+            <button id="btn-mode-real" type="button" class="btn btn-chip">Modo REAL</button>
+          </div>
+          <button
+            id="btn-arm-real"
+            type="button"
+            class="btn btn-soft btn-sm arm-toggle d-none"
+            data-armed="false"
+          >
+            Estado: DESARMADO
+          </button>
+        </div>
+
+        <div class="studio-bar__group">
+          <span
+            id="twin-hw-pill"
+            class="link-pill"
+            data-state="warn"
+            role="status"
+            aria-live="polite"
+            title="Hardware físico: Sin verificar"
+            aria-label="Hardware físico: Sin verificar"
+          >
+            <span class="link-dot" aria-hidden="true"></span>
+            <span class="link-key">HW</span>
+            <span id="twin-hw-text" class="link-val">Sin verificar</span>
+          </span>
+
+          <label for="twin-vehicle-select" class="visually-hidden">Unidad vinculada</label>
+          <select id="twin-vehicle-select" class="field-input field-input--compact">
+            <option value="">Simulador local 1:64</option>
+          </select>
+
+          <button id="btn-reset-pose" type="button" class="btn btn-soft btn-sm">Centrar 3D</button>
+        </div>
+      </section>
+
+      <div id="twin-alert" class="alert-soft alert-soft--warn d-none mb-3" role="alert"></div>
+
+      <div class="studio-grid">
+        <!-- COLUMNA IZQUIERDA: VIEWPORT THREE.JS 1:64 + CÁMARAS + TELEMETRÍA -->
+        <section class="orchid-card viewport-card">
+          <div class="viewport-hud">
+            <div>
+              <h1 class="card-title-orchid mb-0">Gemelo Digital Orquídea · Escala 1:64</h1>
+              <span class="tile-sub">17.0 × 4.5 × 8.0 cm · Grilla métrica 10 cm / 1 cm · Despeje ≥ 2 mm</span>
+            </div>
+            <span id="twin-mode-badge" class="badge-soft badge-soft--violet">DEMO LOCAL</span>
+          </div>
+
+          <div
+            id="twin-viewport"
+            class="twin-viewport"
+            role="region"
+            aria-label="Escena 3D interactiva del vehículo IoT a escala 1:64"
+          ></div>
+
+          <div class="camera-bar" role="group" aria-label="Vistas predefinidas de cámara">
+            <button type="button" class="btn btn-chip is-active" data-cam="isometrica">Isométrica</button>
+            <button type="button" class="btn btn-chip" data-cam="frontal">Frontal</button>
+            <button type="button" class="btn btn-chip" data-cam="lateral">Lateral</button>
+            <button type="button" class="btn btn-chip" data-cam="superior">Superior</button>
+            <button type="button" class="btn btn-chip" data-cam="cabina">Cabina</button>
+            <button type="button" class="btn btn-chip" data-cam="brazo">Brazo</button>
+          </div>
+
+          <div class="telemetry-strip" aria-live="polite">
+            <div class="tele-cell"><span>Comando</span><strong id="tele-cmd">12 · Detener</strong></div>
+            <div class="tele-cell"><span>Torreta</span><strong id="tele-turret">0°</strong></div>
+            <div class="tele-cell"><span>Brazo / Balancín</span><strong id="tele-arm">32° / -68°</strong></div>
+            <div class="tele-cell"><span>Despeje Y</span><strong id="tele-clearance">≥ 2.0 mm</strong></div>
+            <div class="tele-cell"><span>WSS → Render</span><strong id="tele-latency">-- ms</strong></div>
+          </div>
+
+          <button id="twin-emergency-stop" type="button" class="btn-emergency">
+            ■ DETENER EMERGENCIA (12 · ESPACIO / ESC)
+          </button>
+        </section>
+
+        <!-- COLUMNA DERECHA: 4 MODALIDADES CON EXCLUSIÓN MUTUA + CONSOLA -->
+        <aside class="studio-side">
+          <section class="orchid-card">
+            <div class="modality-tabs" role="tablist" aria-label="Modalidades de control del Gemelo 3D">
+              <button type="button" role="tab" class="btn btn-chip is-active" data-modality="manual" aria-selected="true">
+                Manual
+              </button>
+              <button type="button" role="tab" class="btn btn-chip" data-modality="cv" aria-selected="false">
+                Visión CV
+              </button>
+              <button type="button" role="tab" class="btn btn-chip" data-modality="sensores" aria-selected="false">
+                Sensores
+              </button>
+              <button type="button" role="tab" class="btn btn-chip" data-modality="voz" aria-selected="false">
+                Voz IA
+              </button>
+            </div>
+
+            <!-- MODALIDAD 1: MANUAL -->
+            <div id="panel-manual" class="modality-panel" data-modality-panel="manual">
+              <p class="card-sub-orchid mb-0">
+                Mantén pulsado o usa teclado (W/A/S/D, Q/E brazo, Espacio para DETENER).
+              </p>
+
+              <div class="twin-dpad" role="group" aria-label="Cruceta de conducción 3D">
+                <button type="button" class="dpad-btn" data-twin-code="8" aria-label="Diagonal izquierda">↖</button>
+                <button type="button" class="dpad-btn" data-twin-code="1" aria-label="Avanzar">▲</button>
+                <button type="button" class="dpad-btn" data-twin-code="7" aria-label="Diagonal derecha">↗</button>
+
+                <button type="button" class="dpad-btn" data-twin-code="3" aria-label="Girar izquierda">◀</button>
+                <button type="button" class="dpad-btn dpad-btn--stop" data-twin-code="12" aria-label="Detener">■</button>
+                <button type="button" class="dpad-btn" data-twin-code="4" aria-label="Girar derecha">▶</button>
+
+                <button type="button" class="dpad-btn" data-twin-code="5" aria-label="Alzar pala">↑ Pala</button>
+                <button type="button" class="dpad-btn" data-twin-code="2" aria-label="Retroceder">▼</button>
+                <button type="button" class="dpad-btn" data-twin-code="6" aria-label="Bajar pala">↓ Pala</button>
+              </div>
+
+              <div class="btn-cluster justify-content-center">
+                <button type="button" class="btn btn-soft btn-sm" data-twin-aux="9">Luces (9)</button>
+                <button type="button" class="btn btn-soft btn-sm" data-twin-aux="10">Sonido (10)</button>
+                <button type="button" class="btn btn-soft btn-sm" data-twin-aux="11">Rutina (11)</button>
+                <button type="button" class="btn btn-soft btn-sm" data-twin-aux="13">Encender (13)</button>
+                <button type="button" class="btn btn-danger-soft btn-sm" data-twin-aux="14">Apagar (14)</button>
+              </div>
+
+              <!-- Sliders manuales de articulaciones (habilitados en modo DEMO) -->
+              <div id="demo-joints-box" class="joint-sliders">
+                <div class="tile-top">
+                  <strong class="sub-heading mb-0">Articulaciones (Modo DEMO)</strong>
+                  <span class="badge-soft badge-soft--pink">±150° / ≥ 2 mm</span>
+                </div>
+                <div class="slider-row">
+                  <div class="slider-row__head">
+                    <label for="slider-turret">Giro torreta (-150° a +150°)</label>
+                    <span id="val-turret">0°</span>
+                  </div>
+                  <input id="slider-turret" type="range" min="-150" max="150" value="0" />
+                </div>
+                <div class="slider-row">
+                  <div class="slider-row__head">
+                    <label for="slider-boom">Brazo principal (7.4 cm)</label>
+                    <span id="val-boom">32°</span>
+                  </div>
+                  <input id="slider-boom" type="range" min="-12" max="62" value="32" />
+                </div>
+                <div class="slider-row">
+                  <div class="slider-row__head">
+                    <label for="slider-stick">Balancín (4.4 cm)</label>
+                    <span id="val-stick">-68°</span>
+                  </div>
+                  <input id="slider-stick" type="range" min="-112" max="-20" value="-68" />
+                </div>
+                <div class="slider-row">
+                  <div class="slider-row__head">
+                    <label for="slider-bucket">Cucharón 5 dientes</label>
+                    <span id="val-bucket">-24°</span>
+                  </div>
+                  <input id="slider-bucket" type="range" min="-95" max="40" value="-24" />
+                </div>
+              </div>
+            </div>
+
+            <!-- MODALIDAD 2: VISIÓN CV -->
+            <div id="panel-cv" class="modality-panel d-none" data-modality-panel="cv">
+              <div class="section-toolbar">
+                <span id="cv-status-badge" class="badge-soft badge-soft--warn">Cámara detenida</span>
+                <div class="btn-cluster">
+                  <button id="btn-cv-start" type="button" class="btn btn-orchid btn-sm">Activar cámara</button>
+                  <button id="btn-cv-stop" type="button" class="btn btn-soft btn-sm" disabled>Detener</button>
+                </div>
+              </div>
+
+              <div class="cv-stage">
+                <video id="cv-video" class="cv-video" playsinline muted></video>
+                <canvas id="cv-overlay" class="cv-overlay" width="640" height="480"></canvas>
+              </div>
+
+              <div>
+                <div class="tile-top mb-1">
+                  <strong id="cv-gesture-label">Sin gesto activo</strong>
+                  <span class="tile-sub">Retención segura</span>
+                </div>
+                <div class="cv-progress-wrap" aria-label="Progreso de confirmación de gesto">
+                  <div id="cv-progress-bar" class="cv-progress-bar"></div>
+                </div>
+              </div>
+
+              <div class="gesture-legend">
+                <span>✊ Puño → DETENER (0 ms)</span>
+                <span>✋ Palma → Avanzar (250 ms)</span>
+                <span>☝️ Índice L/R → Girar (250 ms)</span>
+                <span>👎 Pulgar abajo → Retroceder</span>
+                <span>✌️ Paz → Luces (250 ms)</span>
+                <span>👌 OK → Sonido (250 ms)</span>
+                <span>🤟 3 / 4 dedos → Pala ↑ / ↓</span>
+                <span>🤘 Rock → Rutina (550 ms)</span>
+              </div>
+            </div>
+
+            <!-- MODALIDAD 3: SENSORES MÓVILES -->
+            <div id="panel-sensores" class="modality-panel d-none" data-modality-panel="sensores">
+              <div class="section-toolbar">
+                <span id="sensor-status-badge" class="badge-soft badge-soft--warn">Sensores detenidos</span>
+                <div class="btn-cluster">
+                  <button id="btn-sensor-start" type="button" class="btn btn-orchid btn-sm">Activar sensores</button>
+                  <button id="btn-sensor-cal" type="button" class="btn btn-soft btn-sm">Calibrar neutro</button>
+                  <button id="btn-sensor-stop" type="button" class="btn btn-soft btn-sm" disabled>Detener</button>
+                </div>
+              </div>
+
+              <div class="sensor-readout">
+                <div class="tele-cell"><span>Pitch (β)</span><strong id="sensor-pitch">0°</strong></div>
+                <div class="tele-cell"><span>Roll (γ)</span><strong id="sensor-roll">0°</strong></div>
+                <div class="tele-cell"><span>Resuelto</span><strong id="sensor-cmd">12 · Neutro</strong></div>
+              </div>
+
+              <p class="tile-sub mb-0">
+                Deadzones: 10° pitch / 15° roll · Conflicto simultáneo extremo → 12 DETENER · Sacudida Z (±700 ms) → Pala 5/6.
+              </p>
+
+              <details class="sim-details">
+                <summary>Simulador de sensores para escritorio</summary>
+                <div class="slider-row mt-2">
+                  <div class="slider-row__head">
+                    <label for="sim-beta">Simular Pitch β (-50° a +50°)</label>
+                    <span id="sim-beta-val">0°</span>
+                  </div>
+                  <input id="sim-beta" type="range" min="-50" max="50" value="0" />
+                </div>
+                <div class="slider-row mt-2">
+                  <div class="slider-row__head">
+                    <label for="sim-gamma">Simular Roll γ (-50° a +50°)</label>
+                    <span id="sim-gamma-val">0°</span>
+                  </div>
+                  <input id="sim-gamma" type="range" min="-50" max="50" value="0" />
+                </div>
+                <div class="btn-cluster mt-2">
+                  <button id="btn-sim-center" type="button" class="btn btn-soft btn-sm">Centro (0°, 0°)</button>
+                  <button id="btn-sim-shake-up" type="button" class="btn btn-soft btn-sm">Sacudida +Z (Alzar)</button>
+                  <button id="btn-sim-shake-down" type="button" class="btn btn-soft btn-sm">Sacudida -Z (Bajar)</button>
+                </div>
+              </details>
+            </div>
+
+            <!-- MODALIDAD 4: VOZ IA -->
+            <div id="panel-voz" class="modality-panel d-none" data-modality-panel="voz">
+              <div class="section-toolbar">
+                <span id="voice-health-badge" class="badge-soft badge-soft--warn">Verificando Voz IA...</span>
+                <button id="btn-voice-record" type="button" class="btn btn-orchid btn-sm">Grabar voz (≤ 8 s)</button>
+              </div>
+
+              <canvas id="voice-wave" class="voice-wave" width="360" height="76" aria-label="Forma de onda de audio"></canvas>
+
+              <form id="form-voice-text" class="support-grant-row" novalidate>
+                <label for="voice-text-input" class="visually-hidden">Instrucción de texto de respaldo</label>
+                <input
+                  id="voice-text-input"
+                  type="text"
+                  class="field-input"
+                  placeholder="Ej. avanza 2 segundos, alza la pala, enciende luces..."
+                  maxlength="200"
+                />
+                <button type="submit" class="btn btn-soft">Interpretar</button>
+              </form>
+
+              <div id="voice-proposal" class="voice-proposal d-none">
+                <div class="tile-top">
+                  <strong id="voice-prop-cmd">Comando propuesto</strong>
+                  <span id="voice-prop-provider" class="badge-soft badge-soft--pink">IA</span>
+                </div>
+                <span id="voice-prop-transcript" class="tile-sub"></span>
+                <span id="voice-prop-reason" class="tile-sub"></span>
+                <div class="btn-cluster">
+                  <button id="btn-voice-confirm" type="button" class="btn btn-orchid btn-sm">
+                    Confirmar y ejecutar
+                  </button>
+                  <button id="btn-voice-discard" type="button" class="btn btn-soft btn-sm">Descartar</button>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="orchid-card">
+            <div class="card-head mb-2">
+              <h2 class="card-title-orchid mb-0">Bitácora del Gemelo</h2>
+              <button id="btn-twin-clear-log" type="button" class="btn btn-soft btn-sm">Limpiar</button>
+            </div>
+            <div id="twin-console" class="console-box studio-log" aria-live="polite"></div>
+          </section>
+        </aside>
+      </div>
+    </main>
+
+    <div id="twin-toast-stack" class="toast-stack" aria-live="polite" aria-atomic="true"></div>
+
+    <footer class="orchid-footer">
+      <div class="container-xl orchid-footer__inner">
+        <span>Desarrollado por Jetsamin Bello Gonzales · Plataforma de Control IoT · 2026</span>
+      </div>
+    </footer>
+
+    <script type="module" src="./js/twin/twin-app.js"></script>
+  </body>
+</html>

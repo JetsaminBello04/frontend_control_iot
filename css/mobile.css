@@ -1,0 +1,213 @@
+/* ==========================================================================
+   Orchid IoT · Reglas Mobile-First, Responsividad y Accesibilidad (A11y)
+   - Targets táctiles >= 44x44 px
+   - Inputs/selects >= 16px en < 768px (sin auto-zoom iOS/Android)
+   - Cero desbordamiento horizontal en 360px, 390px, 768px y 1366px
+   - Tablas apiladas con data-label en pantallas pequeñas
+   - Respeto a prefers-reduced-motion
+   ========================================================================== */
+
+@media (max-width: 991.98px) {
+  .auth-layout,
+  .mando-grid,
+  .two-col-grid,
+  .pipeline-grid,
+  .guest-toolbar-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .orchid-subnav__inner {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .session-cluster {
+    justify-content: space-between;
+  }
+}
+
+@media (max-width: 767.98px) {
+  /* Prevenir auto-zoom en iOS/Android */
+  input,
+  select,
+  textarea,
+  .field-input {
+    font-size: 16px;
+  }
+
+  .field-input--compact {
+    min-width: 0;
+    width: 100%;
+  }
+
+  /* Header compacto y limpio en 360px / 390px */
+  .orchid-header__inner {
+    min-height: 52px;
+    gap: 0.45rem;
+    padding-block: 0.4rem;
+  }
+
+  .orchid-brand__title {
+    font-size: 0.96rem;
+  }
+
+  .orchid-brand__icon {
+    width: 26px;
+    height: 26px;
+  }
+
+  .link-pills {
+    gap: 0.3rem;
+  }
+
+  .link-pill {
+    padding: 0.28rem 0.5rem;
+    font-size: 0.72rem;
+    gap: 0.26rem;
+  }
+
+  /* En móvil muy compacto oculta el texto largo redundante manteniendo punto + clave + aria-label */
+  .orchid-header .link-val {
+    display: none;
+  }
+
+  .nav-pills-scroll {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    padding-block: 6px;
+    gap: 0.4rem;
+  }
+
+  .nav-pill {
+    padding: 0.42rem 0.78rem;
+    font-size: 0.82rem;
+  }
+
+  .orchid-card {
+    padding: 1rem;
+    border-radius: 18px;
+  }
+
+  .controls-stage {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .joystick-track {
+    width: 196px;
+    height: 196px;
+  }
+
+  .dpad-grid {
+    width: 100%;
+    max-width: 280px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .dpad-btn {
+    min-height: 58px;
+    min-width: 44px;
+  }
+
+  .unit-bar__left,
+  .unit-bar__right,
+  .unit-bar__tools,
+  .admin-head-controls {
+    width: 100%;
+  }
+
+  .unit-bar__selector,
+  .hero-chip {
+    width: 100%;
+  }
+
+  .pulse-ms-input {
+    width: 100%;
+  }
+
+  .pulse-row .btn {
+    width: 100%;
+  }
+
+  /* Tablas responsivas apiladas en tarjetas mediante data-label */
+  .table-orchid thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    border: 0;
+  }
+
+  .table-orchid,
+  .table-orchid tbody,
+  .table-orchid tr,
+  .table-orchid td {
+    display: block;
+    width: 100%;
+  }
+
+  .table-orchid tr {
+    margin-bottom: 0.75rem;
+    padding: 0.75rem;
+    border-radius: 16px;
+    border: 1px solid var(--orchid-border);
+    background: #ffffff;
+    box-shadow: var(--orchid-shadow-soft);
+  }
+
+  .table-orchid td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.65rem;
+    padding: 0.42rem 0;
+    border-bottom: 1px dashed rgba(168, 85, 247, 0.18);
+    text-align: right;
+  }
+
+  .table-orchid td:last-child {
+    border-bottom: none;
+  }
+
+  .table-orchid td::before {
+    content: attr(data-label);
+    font-weight: 700;
+    font-size: 0.78rem;
+    color: var(--ink-secondary);
+    text-align: left;
+    flex-shrink: 0;
+  }
+
+  .table-orchid td .btn-cluster {
+    justify-content: flex-end;
+  }
+}
+
+@media (max-width: 380px) {
+  .orchid-header__inner {
+    padding-inline: 0.65rem;
+  }
+
+  .orchid-brand__title {
+    font-size: 0.9rem;
+  }
+
+  .link-pill {
+    padding: 0.24rem 0.42rem;
+    font-size: 0.7rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

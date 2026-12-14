@@ -1,0 +1,18 @@
+{
+  "name": "Orchid IoT · Plataforma de Control Vehicular",
+  "short_name": "Orchid IoT",
+  "description": "Control vehicular IoT en tiempo real, exhibición interactiva y gemelo digital 3D.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#faf5ff",
+  "theme_color": "#9333ea",
+  "icons": [
+    {
+      "src": "./assets/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

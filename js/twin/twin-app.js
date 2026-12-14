@@ -1,0 +1,670 @@
+import { ApiClient } from "../api-client.js";
+import { APP_CONFIG } from "../config.js";
+import { CvHandTracker } from "../modalities/cv-hand-tracker.js";
+import { ModalityManager } from "../modalities/modality-manager.js";
+import { SensorController } from "../modalities/sensor-controller.js";
+import { VoiceAiClient } from "../modalities/voice-ai-client.js";
+import { VoiceRecorder } from "../modalities/voice-recorder.js";
+import { SessionBridge } from "../session-bridge.js";
+import { formatTime, h } from "../ui.js";
+import { WsClient } from "../ws-client.js";
+import { TwinKinematics } from "./twin-kinematics.js";
+import { TwinScene } from "./twin-scene.js";
+import { TwinSync } from "./twin-sync.js";
+
+/**
+ * Orquestador del Estudio Gemelo Digital 3D (`estudio-gemelo.html`).
+ * Integra el modelo procedural 1:64, sincronización DEMO/REAL con WSS,
+ * las 4 modalidades con exclusión mutua y salida segura con 12 DETENER.
+ */
+export class TwinStudioApp {
+  static COMMAND_NAMES = Object.freeze({
+    1: "Avanzar",
+    2: "Retroceder",
+    3: "Girar izquierda",
+    4: "Girar derecha",
+    5: "Alzar pala",
+    6: "Bajar pala",
+    7: "Diagonal derecha",
+    8: "Diagonal izquierda",
+    9: "Luces",
+    10: "Sonido",
+    11: "Rutina fábrica",
+    12: "Detener",
+    13: "Encender",
+    14: "Apagar",
+  });
+
+  static KEY_MAP = Object.freeze({
+    KeyW: 1,
+    ArrowUp: 1,
+    KeyS: 2,
+    ArrowDown: 2,
+    KeyA: 3,
+    ArrowLeft: 3,
+    KeyD: 4,
+    ArrowRight: 4,
+    KeyQ: 5,
+    KeyE: 6,
+  });
+
+  constructor() {
+    this.$ = (id) => document.getElementById(id);
+    this._bridge = new SessionBridge();
+    this._api = new ApiClient(APP_CONFIG, this._bridge);
+    this._query = SessionBridge.parseQuery();
+    this._selectedVehicleId = this._query.vehiculo || this._bridge.getSelectedVehicleId();
+    this._vehicles = [];
+    this._activeKey = null;
+    this._pendingVoiceProposal = null;
+    this._lastFrameTime = performance.now();
+
+    this._kinematics = new TwinKinematics();
+    this._scene = new TwinScene(this.$("twin-viewport"));
+
+    this._sync = new TwinSync({
+      api: this._api,
+      kinematics: this._kinematics,
+      onTelemetry: (info) => this._updateSyncUi(info),
+      onLog: (level, msg) => this._log(level, msg),
+      onNotice: (msg) => this._toast(msg, "warn"),
+    });
+
+    this._ws = new WsClient({
+      config: APP_CONFIG,
+      onStatus: (state, text) => this._setLink("wss", state, text),
+      onEvent: (payload) => this._handleWsEvent(payload),
+      onRevoked: (code, reason) => {
+        this._sync.setArmed(false);
+        this._setAlert(`Canal WSS cerrado (${code}): ${reason}`);
+        this._log("error", `WSS revocado (${code}): ${reason}`);
+      },
+      onLog: (level, msg) => this._log(level, msg),
+    });
+
+    this._cv = new CvHandTracker({
+      video: this.$("cv-video"),
+      canvas: this.$("cv-overlay"),
+      onCommand: (code, origen) => this._dispatchModalityCommand(code, origen),
+      onStatus: (info) => this._updateCvUi(info),
+    });
+
+    this._sensors = new SensorController({
+      onCommand: (code, origen) => this._dispatchModalityCommand(code, origen),
+      onStatus: (info) => this._updateSensorUi(info),
+    });
+
+    this._voiceClient = new VoiceAiClient(this._api);
+    this._voiceRecorder = new VoiceRecorder({
+      canvas: this.$("voice-wave"),
+      onComplete: (blob) => this._interpretVoice({ audioBlob: blob }),
+      onError: (msg) => this._toast(msg, "warn"),
+    });
+
+    this._modalities = new ModalityManager({
+      onStopCommand: (code, origen) => this._sync.sendCommand({ codigo: code, origen, esEmergencia: true }),
+      onChange: (active) => this._renderModalityTabs(active),
+    });
+
+    this._modalities.register("manual", { activate: () => {}, deactivate: () => {} });
+    this._modalities.register("cv", {
+      activate: () => {},
+      deactivate: async () => {
+        await this._cv.stop();
+        this.$("btn-cv-start").disabled = false;
+        this.$("btn-cv-stop").disabled = true;
+      },
+    });
+    this._modalities.register("sensores", {
+      activate: () => {},
+      deactivate: () => {
+        this._sensors.stop();
+        this.$("btn-sensor-start").disabled = false;
+        this.$("btn-sensor-stop").disabled = true;
+      },
+    });
+    this._modalities.register("voz", {
+      activate: () => this._refreshVoiceHealth(),
+      deactivate: () => {
+        this._voiceRecorder.stop();
+        this._updateVoiceRecordBtn(false);
+      },
+    });
+  }
+
+  async init() {
+    this._bindEvents();
+    this._setLink("api", "warn", "Verificando");
+    this._setLink("rds", "warn", "Sin verificar");
+    this._setLink("wss", "warn", "Desconectado");
+    this._setHardware(null);
+    this._renderSession();
+
+    await Promise.all([this._pollHealth(), this._loadSessionVehicles(), this._refreshVoiceHealth()]);
+    window.setInterval(() => this._pollHealth(), APP_CONFIG.HEALTH_POLL_INTERVAL_MS);
+
+    this._startRenderLoop();
+    this._log("ok", "Estudio Gemelo Digital 3D (1:64) listo en modo DEMO.");
+  }
+
+  // ------------------------------------------------------------------ loop 3D
+  _startRenderLoop() {
+    const tick = (now) => {
+      const dt = Math.min(0.05, Math.max(0.001, (now - this._lastFrameTime) / 1000));
+      this._lastFrameTime = now;
+      const state = this._kinematics.step(dt);
+      this._scene.applyKinematics(state, dt);
+      this._scene.render();
+      this._sync.markRendered();
+      this._renderTelemetry(state);
+      window.requestAnimationFrame(tick);
+    };
+    window.requestAnimationFrame(tick);
+  }
+
+  _renderTelemetry(state) {
+    const cmdName = TwinStudioApp.COMMAND_NAMES[state.comandoActivo] || `Código ${state.comandoActivo}`;
+    this.$("tele-cmd").textContent = `${state.comandoActivo} · ${cmdName}`;
+    this.$("tele-turret").textContent = `${Math.round(state.torretaDeg)}°`;
+    this.$("tele-arm").textContent = `${Math.round(state.brazoDeg)}° / ${Math.round(state.balancinDeg)}°`;
+    this.$("tele-clearance").textContent = `${(state.alturaMinCucharon * 1000).toFixed(1)} mm`;
+  }
+
+  // ------------------------------------------------------------------ enlaces y sesión
+  _setLink(kind, state, text) {
+    const labels = { api: "API", rds: "RDS", wss: "WSS" };
+    const pill = this.$(`link-${kind}`);
+    if (!pill) {
+      return;
+    }
+    pill.dataset.state = state;
+    this.$(`link-${kind}-text`).textContent = text;
+    const detail = `${labels[kind]}: ${text}`;
+    pill.setAttribute("title", detail);
+    pill.setAttribute("aria-label", detail);
+  }
+
+  _setHardware(connected) {
+    const pill = this.$("twin-hw-pill");
+    const state = connected === true ? "ok" : "warn";
+    const text = connected === true ? "En línea" : connected === false ? "Desconectado" : "Sin verificar";
+    pill.dataset.state = state;
+    this.$("twin-hw-text").textContent = text;
+    pill.setAttribute("title", `Hardware físico: ${text}`);
+    pill.setAttribute("aria-label", `Hardware físico: ${text}`);
+  }
+
+  _renderSession() {
+    const user = this._api.getUsuario();
+    const chip = this.$("twin-session-chip");
+    const loggedIn = Boolean(user && this._api.isAuthenticated());
+    const text = loggedIn ? `${user.rol} · ${user.nombre}` : "Sin sesión (DEMO)";
+    chip.dataset.state = loggedIn ? "ok" : "warn";
+    this.$("twin-session-text").textContent = text;
+    chip.setAttribute("title", `Sesión: ${text}`);
+    chip.setAttribute("aria-label", `Sesión: ${text}`);
+    this.$("twin-login-link").classList.toggle("d-none", loggedIn);
+  }
+
+  async _pollHealth() {
+    try {
+      const data = await this._api.health();
+      this._setLink("api", "ok", "Conectada");
+      const db = data?.database || {};
+      if (db.status === "ok") {
+        const ms = db.latency_ms !== null && db.latency_ms !== undefined ? ` (${db.latency_ms} ms)` : "";
+        this._setLink("rds", "ok", `Conectada${ms}`);
+      } else {
+        this._setLink("rds", "error", "Con fallo");
+      }
+    } catch {
+      this._setLink("api", "error", "Desconectada");
+      this._setLink("rds", "warn", "Sin verificar");
+    }
+  }
+
+  async _loadSessionVehicles() {
+    const select = this.$("twin-vehicle-select");
+    if (!this._api.isAuthenticated()) {
+      select.replaceChildren(h("option", { value: "", text: "Simulador local 1:64 (sin sesión)" }));
+      return;
+    }
+    try {
+      const res = await this._api.vehiculos();
+      this._vehicles = res?.items || [];
+      if (!this._vehicles.length) {
+        select.replaceChildren(h("option", { value: "", text: "Sin unidades asignadas" }));
+        return;
+      }
+      if (!this._vehicles.some((v) => Number(v.id) === Number(this._selectedVehicleId))) {
+        this._selectedVehicleId = Number(this._vehicles[0].id);
+      }
+      select.replaceChildren(
+        ...this._vehicles.map((u) =>
+          h("option", {
+            value: u.id,
+            text: `#${u.id} · ${u.nombre} (${u.estado_comercial})`,
+            selected: Number(u.id) === Number(this._selectedVehicleId),
+          })
+        )
+      );
+      this._sync.setVehiculo(this._selectedVehicleId);
+      const current = this._vehicles.find((u) => Number(u.id) === Number(this._selectedVehicleId));
+      this._setHardware(current ? Boolean(current.hw_en_linea) : null);
+    } catch {
+      select.replaceChildren(h("option", { value: "", text: "Simulador local 1:64" }));
+    }
+  }
+
+  _handleWsEvent(payload) {
+    const kind = String(payload.evento || "").toUpperCase();
+    if (kind === "ESTADO_INICIAL") {
+      this._setHardware(Boolean(payload.hardware_conectado));
+      return;
+    }
+    if (kind === "HARDWARE_CONEXION") {
+      this._setHardware(Boolean(payload.conectado));
+      return;
+    }
+    if (kind === "COMANDO_EJECUTADO") {
+      this._sync.handleWsCommand(payload);
+    }
+  }
+
+  // ------------------------------------------------------------------ modo DEMO / REAL y modalidades
+  async _switchMode(mode) {
+    this._setAlert("");
+    await this._modalities.stopAllAndResetToManual();
+
+    if (mode === "REAL") {
+      if (!this._api.isAuthenticated() || !this._selectedVehicleId) {
+        this._setAlert("Inicia sesión con una unidad asignada o reserva de invitado para activar el modo REAL.");
+        this._sync.setMode("DEMO");
+        this._renderModeButtons();
+        return;
+      }
+      this._sync.setVehiculo(this._selectedVehicleId);
+      this._sync.setMode("REAL");
+      this._ws.connect(this._selectedVehicleId, this._api.getToken());
+    } else {
+      this._ws.disconnect();
+      this._sync.setMode("DEMO");
+    }
+    this._renderModeButtons();
+  }
+
+  _renderModeButtons() {
+    const isReal = this._sync.isReal();
+    const armed = this._sync.isArmed();
+    this.$("btn-mode-demo").classList.toggle("is-active", !isReal);
+    this.$("btn-mode-real").classList.toggle("is-active", isReal);
+    const armBtn = this.$("btn-arm-real");
+    armBtn.classList.toggle("d-none", !isReal);
+    armBtn.dataset.armed = armed ? "true" : "false";
+    armBtn.textContent = armed ? "Estado: ARMADO (envío real)" : "Estado: DESARMADO";
+    this.$("demo-joints-box").classList.toggle("d-none", isReal);
+
+    const badgeEl = this.$("twin-mode-badge");
+    badgeEl.textContent = isReal ? (armed ? "REAL · ARMADO" : "REAL · DESARMADO") : "DEMO LOCAL";
+    badgeEl.className = `badge-soft badge-soft--${isReal ? (armed ? "pink" : "warn") : "violet"}`;
+  }
+
+  _updateSyncUi(info) {
+    if (info.wsRenderMs !== undefined) {
+      this.$("tele-latency").textContent = `${info.wsRenderMs} ms`;
+    }
+    this._renderModeButtons();
+  }
+
+  _renderModalityTabs(active) {
+    for (const btn of document.querySelectorAll("[data-modality]")) {
+      const isCur = btn.dataset.modality === active;
+      btn.classList.toggle("is-active", isCur);
+      btn.setAttribute("aria-selected", isCur ? "true" : "false");
+    }
+    for (const panel of document.querySelectorAll("[data-modality-panel]")) {
+      panel.classList.toggle("d-none", panel.dataset.modalityPanel !== active);
+    }
+  }
+
+  async _dispatchModalityCommand(code, origen) {
+    await this._sync.sendCommand({ codigo: code, origen });
+  }
+
+  // ------------------------------------------------------------------ UI CV / Sensores / Voz
+  _updateCvUi(info) {
+    const badgeEl = this.$("cv-status-badge");
+    badgeEl.textContent = info.label || "CV";
+    badgeEl.className = `badge-soft badge-soft--${info.state === "ok" ? "ok" : "warn"}`;
+    this.$("cv-gesture-label").textContent = info.label || "Sin gesto";
+    this.$("cv-progress-bar").style.width = `${Math.round((info.progress || 0) * 100)}%`;
+  }
+
+  _updateSensorUi(info) {
+    const badgeEl = this.$("sensor-status-badge");
+    badgeEl.textContent = info.label || "Sensores";
+    badgeEl.className = `badge-soft badge-soft--${info.state === "ok" ? "ok" : info.state === "error" ? "warn" : "plain"}`;
+    this.$("sensor-pitch").textContent = `${info.pitch ?? 0}°`;
+    this.$("sensor-roll").textContent = `${info.roll ?? 0}°`;
+    const name = TwinStudioApp.COMMAND_NAMES[info.code ?? 12] || "Detener";
+    this.$("sensor-cmd").textContent = `${info.code ?? 12} · ${name}`;
+  }
+
+  async _refreshVoiceHealth() {
+    const info = await this._voiceClient.checkHealth();
+    const badgeEl = this.$("voice-health-badge");
+    if (info.disponible) {
+      badgeEl.textContent = `Voz IA activa (${info.proveedores.join(", ") || "OK"})`;
+      badgeEl.className = "badge-soft badge-soft--ok";
+    } else {
+      badgeEl.textContent = this._sync.isReal()
+        ? "Voz IA sin claves en servidor (usa texto o DEMO)"
+        : "Modo DEMO · Intérprete local activo";
+      badgeEl.className = "badge-soft badge-soft--warn";
+    }
+  }
+
+  _updateVoiceRecordBtn(recording) {
+    const btn = this.$("btn-voice-record");
+    btn.textContent = recording ? "Detener grabación..." : "Grabar voz (≤ 8 s)";
+    btn.className = recording ? "btn btn-pink btn-sm" : "btn btn-orchid btn-sm";
+  }
+
+  async _interpretVoice({ audioBlob = null, texto = "" }) {
+    try {
+      const prop = await this._voiceClient.interpret({
+        audioBlob,
+        texto,
+        vehiculoId: this._selectedVehicleId,
+        isDemo: !this._sync.isReal(),
+      });
+      this._pendingVoiceProposal = prop;
+      this.$("voice-prop-cmd").textContent = `${prop.codigo_fisico} · ${prop.nombre_comando}${prop.duracion_ms ? ` (${prop.duracion_ms} ms)` : ""}`;
+      this.$("voice-prop-provider").textContent = `${prop.proveedor} · ${Math.round((prop.confianza || 0) * 100)}%`;
+      this.$("voice-prop-transcript").textContent = prop.transcripcion ? `«${prop.transcripcion}»` : "";
+      this.$("voice-prop-reason").textContent = prop.explicacion || "";
+      this.$("voice-proposal").classList.remove("d-none");
+      this._log("info", `[Voz] Propuesta: ${prop.codigo_fisico} · ${prop.nombre_comando} (pendiente de confirmar)`);
+    } catch (error) {
+      this._toast(error.message, "warn");
+    }
+  }
+
+  // ------------------------------------------------------------------ avisos y log
+  _setAlert(msg) {
+    const box = this.$("twin-alert");
+    box.textContent = msg || "";
+    box.classList.toggle("d-none", !msg);
+  }
+
+  _toast(message, level = "info") {
+    const stack = this.$("twin-toast-stack");
+    const node = h("div", { class: `toast-soft toast-soft--${level}`, role: "status", text: message });
+    stack.append(node);
+    window.setTimeout(() => node.remove(), 4200);
+  }
+
+  _log(level, message) {
+    const box = this.$("twin-console");
+    box.prepend(
+      h(
+        "div",
+        { class: "console-line" },
+        h("span", { class: "t", text: `[${formatTime()}]` }),
+        h("span", { class: `lv-${level}`, text: String(message) })
+      )
+    );
+    while (box.childElementCount > 45) {
+      box.lastElementChild.remove();
+    }
+  }
+
+  // ------------------------------------------------------------------ eventos DOM
+  _bindEvents() {
+    this.$("btn-mode-demo").addEventListener("click", () => this._switchMode("DEMO"));
+    this.$("btn-mode-real").addEventListener("click", () => this._switchMode("REAL"));
+    this.$("btn-arm-real").addEventListener("click", async () => {
+      const next = !this._sync.isArmed();
+      if (!next) {
+        await this._modalities.stopAllAndResetToManual();
+      }
+      this._sync.setArmed(next);
+      this._log(next ? "warn" : "info", next ? "Enlace REAL ARMADO." : "Enlace REAL DESARMADO con DETENER.");
+    });
+
+    this.$("twin-vehicle-select").addEventListener("change", (event) => {
+      this._selectedVehicleId = Number(event.target.value) || null;
+      this._bridge.setSelectedVehicleId(this._selectedVehicleId);
+      this._sync.setVehiculo(this._selectedVehicleId);
+      if (this._sync.isReal() && this._selectedVehicleId) {
+        this._ws.connect(this._selectedVehicleId, this._api.getToken());
+      }
+    });
+
+    this.$("btn-reset-pose").addEventListener("click", () => {
+      this._kinematics.reset();
+      this._scene.setCameraPreset("isometrica");
+      this.$("slider-turret").value = "0";
+      this.$("val-turret").textContent = "0°";
+      this.$("slider-boom").value = "32";
+      this.$("val-boom").textContent = "32°";
+      this.$("slider-stick").value = "-68";
+      this.$("val-stick").textContent = "-68°";
+      this.$("slider-bucket").value = "-24";
+      this.$("val-bucket").textContent = "-24°";
+    });
+
+    for (const btn of document.querySelectorAll("[data-cam]")) {
+      btn.addEventListener("click", () => {
+        for (const item of document.querySelectorAll("[data-cam]")) {
+          item.classList.toggle("is-active", item === btn);
+        }
+        this._scene.setCameraPreset(btn.dataset.cam);
+      });
+    }
+
+    for (const btn of document.querySelectorAll("[data-modality]")) {
+      btn.addEventListener("click", () => this._modalities.select(btn.dataset.modality));
+    }
+
+    // D-Pad manual
+    for (const btn of document.querySelectorAll("[data-twin-code]")) {
+      const code = Number(btn.dataset.twinCode);
+      if (code === APP_CONFIG.STOP_CODE) {
+        btn.addEventListener("click", () => this._sync.sendCommand({ codigo: 12, origen: "WEB", esEmergencia: true }));
+        continue;
+      }
+      btn.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        try {
+          btn.setPointerCapture(e.pointerId);
+        } catch {
+          // Opcional
+        }
+        btn.classList.add("is-active");
+        this._sync.sendCommand({ codigo: code, origen: "WEB" });
+      });
+      const release = () => {
+        btn.classList.remove("is-active");
+        this._sync.sendCommand({ codigo: 12, origen: "WEB", esEmergencia: true });
+      };
+      btn.addEventListener("pointerup", release);
+      btn.addEventListener("pointercancel", release);
+      btn.addEventListener("lostpointercapture", release);
+    }
+
+    for (const btn of document.querySelectorAll("[data-twin-aux]")) {
+      btn.addEventListener("click", () => {
+        const code = Number(btn.dataset.twinAux);
+        this._sync.sendCommand({ codigo: code, origen: "WEB" });
+      });
+    }
+
+    // Sliders DEMO
+    const bindSlider = (sliderId, labelId, key) => {
+      const slider = this.$(sliderId);
+      slider.addEventListener("input", () => {
+        const val = Number(slider.value);
+        this.$(labelId).textContent = `${val}°`;
+        if (!this._sync.isReal()) {
+          this._kinematics.setJoints({ [key]: val });
+        }
+      });
+    };
+    bindSlider("slider-turret", "val-turret", "torretaDeg");
+    bindSlider("slider-boom", "val-boom", "brazoDeg");
+    bindSlider("slider-stick", "val-stick", "balancinDeg");
+    bindSlider("slider-bucket", "val-bucket", "cucharonDeg");
+
+    // Emergencia
+    this.$("twin-emergency-stop").addEventListener("click", async () => {
+      await this._sync.sendCommand({ codigo: 12, origen: "WEB", esEmergencia: true });
+    });
+
+    // CV
+    this.$("btn-cv-start").addEventListener("click", async () => {
+      try {
+        this.$("btn-cv-start").disabled = true;
+        await this._cv.start();
+        this.$("btn-cv-stop").disabled = false;
+      } catch (error) {
+        this.$("btn-cv-start").disabled = false;
+        this._toast(error.message, "warn");
+      }
+    });
+    this.$("btn-cv-stop").addEventListener("click", async () => {
+      await this._cv.stop();
+      this.$("btn-cv-start").disabled = false;
+      this.$("btn-cv-stop").disabled = true;
+      await this._sync.sendCommand({ codigo: 12, origen: "CV", esEmergencia: true });
+    });
+
+    // Sensores + simulador escritorio
+    this.$("btn-sensor-start").addEventListener("click", async () => {
+      try {
+        await this._sensors.requestPermissionsAndStart();
+        this.$("btn-sensor-start").disabled = true;
+        this.$("btn-sensor-stop").disabled = false;
+      } catch (error) {
+        this._toast(error.message, "warn");
+      }
+    });
+    this.$("btn-sensor-cal").addEventListener("click", () => this._sensors.calibrateNeutral());
+    this.$("btn-sensor-stop").addEventListener("click", async () => {
+      this._sensors.stop();
+      this.$("btn-sensor-start").disabled = false;
+      this.$("btn-sensor-stop").disabled = true;
+      await this._sync.sendCommand({ codigo: 12, origen: "SENSOR", esEmergencia: true });
+    });
+
+    const syncSim = () => {
+      const b = Number(this.$("sim-beta").value);
+      const g = Number(this.$("sim-gamma").value);
+      this.$("sim-beta-val").textContent = `${b}°`;
+      this.$("sim-gamma-val").textContent = `${g}°`;
+      this._sensors.simulateTilt(b, g);
+    };
+    this.$("sim-beta").addEventListener("input", syncSim);
+    this.$("sim-gamma").addEventListener("input", syncSim);
+    this.$("btn-sim-center").addEventListener("click", () => {
+      this.$("sim-beta").value = "0";
+      this.$("sim-gamma").value = "0";
+      syncSim();
+    });
+    this.$("btn-sim-shake-up").addEventListener("click", () => this._sensors.simulateShake("up"));
+    this.$("btn-sim-shake-down").addEventListener("click", () => this._sensors.simulateShake("down"));
+
+    // Voz IA
+    this.$("btn-voice-record").addEventListener("click", async () => {
+      if (this._voiceRecorder.isRecording()) {
+        this._voiceRecorder.stop();
+        this._updateVoiceRecordBtn(false);
+        return;
+      }
+      try {
+        await this._voiceRecorder.start();
+        this._updateVoiceRecordBtn(true);
+      } catch (error) {
+        this._toast(error.message, "warn");
+      }
+    });
+
+    this.$("form-voice-text").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const input = this.$("voice-text-input");
+      const text = input.value.trim();
+      if (!text) {
+        return;
+      }
+      await this._interpretVoice({ texto: text });
+    });
+
+    this.$("btn-voice-confirm").addEventListener("click", async () => {
+      if (!this._pendingVoiceProposal) {
+        return;
+      }
+      const p = this._pendingVoiceProposal;
+      this._pendingVoiceProposal = null;
+      this.$("voice-proposal").classList.add("d-none");
+      await this._sync.sendCommand({
+        codigo: p.codigo_fisico,
+        origen: "VOZ",
+        duracionMs: p.duracion_ms || null,
+        esEmergencia: Number(p.codigo_fisico) === APP_CONFIG.STOP_CODE,
+      });
+    });
+
+    this.$("btn-voice-discard").addEventListener("click", () => {
+      this._pendingVoiceProposal = null;
+      this.$("voice-proposal").classList.add("d-none");
+    });
+
+    this.$("btn-twin-clear-log").addEventListener("click", () => {
+      this.$("twin-console").replaceChildren();
+    });
+
+    // Teclado (modalidad manual)
+    window.addEventListener("keydown", (event) => {
+      const tag = event.target?.tagName;
+      if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") {
+        return;
+      }
+      if (event.code === "Space" || event.code === "Escape") {
+        event.preventDefault();
+        this._activeKey = null;
+        this._sync.sendCommand({ codigo: 12, origen: "WEB", esEmergencia: true });
+        return;
+      }
+      if (this._modalities.getActive() !== "manual") {
+        return;
+      }
+      const code = TwinStudioApp.KEY_MAP[event.code];
+      if (!code || event.repeat) {
+        return;
+      }
+      event.preventDefault();
+      this._activeKey = event.code;
+      this._sync.sendCommand({ codigo: code, origen: "WEB" });
+    });
+
+    window.addEventListener("keyup", (event) => {
+      if (event.code === this._activeKey) {
+        this._activeKey = null;
+        this._sync.sendCommand({ codigo: 12, origen: "WEB", esEmergencia: true });
+      }
+    });
+
+    // Salida segura: emitir 12 DETENER con keepalive
+    const safeExit = () => this._sync.safeExitStop();
+    window.addEventListener("pagehide", safeExit);
+    window.addEventListener("beforeunload", safeExit);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        this._sync.safeExitStop();
+      }
+    });
+  }
+}
+
+const studio = new TwinStudioApp();
+studio.init();
