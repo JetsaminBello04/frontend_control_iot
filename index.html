@@ -404,105 +404,122 @@
           </button>
         </div>
 
-        <div class="mando-grid">
-          <!-- Columna izquierda: Joystick + D-Pad + DETENER -->
-          <article class="orchid-card mando-primary">
-            <div class="card-head">
-              <div>
-                <h2 class="card-title-orchid">Mando de Conducción</h2>
-                <p class="card-sub-orchid mb-0">
-                  Teclado: W/A/S/D o flechas · Q/E brazo · Espacio/Esc para DETENER.
-                </p>
-              </div>
-              <span class="badge-soft badge-soft--violet">Táctil + Teclado</span>
+        <div class="mando-gamepad-wrap">
+          <div class="mando-head-strip">
+            <div>
+              <h2 class="card-title-orchid mb-0">Mando de Conducción</h2>
+              <p class="card-sub-orchid mb-0">
+                Teclado: W/A/S/D o flechas · Q/E pala · Espacio/Esc para DETENER.
+              </p>
             </div>
-
-            <div class="controls-stage">
-              <div class="joystick-box">
-                <div
-                  id="joystick-track"
-                  class="joystick-track"
-                  role="application"
-                  aria-label="Joystick analógico de conducción"
-                >
-                  <span class="joy-mark joy-mark--n" aria-hidden="true">▲</span>
-                  <span class="joy-mark joy-mark--s" aria-hidden="true">▼</span>
-                  <span class="joy-mark joy-mark--w" aria-hidden="true">◀</span>
-                  <span class="joy-mark joy-mark--e" aria-hidden="true">▶</span>
-                  <div id="joystick-knob" class="joystick-knob">✦</div>
-                </div>
-                <span class="tile-sub">Arrastra y suelta para detener</span>
-              </div>
-
-              <div class="dpad-grid" role="group" aria-label="Cruceta direccional y brazo">
-                <button type="button" class="dpad-btn" data-code="8" aria-label="Diagonal izquierda">↖</button>
-                <button type="button" class="dpad-btn" data-code="1" aria-label="Avanzar">▲</button>
-                <button type="button" class="dpad-btn" data-code="7" aria-label="Diagonal derecha">↗</button>
-
-                <button type="button" class="dpad-btn" data-code="3" aria-label="Girar izquierda">◀</button>
-                <button type="button" class="dpad-btn dpad-btn--stop" data-code="12" aria-label="Detener">■</button>
-                <button type="button" class="dpad-btn" data-code="4" aria-label="Girar derecha">▶</button>
-
-                <button type="button" class="dpad-btn" data-code="5" aria-label="Alzar pala">↑ Pala</button>
-                <button type="button" class="dpad-btn" data-code="2" aria-label="Retroceder">▼</button>
-                <button type="button" class="dpad-btn" data-code="6" aria-label="Bajar pala">↓ Pala</button>
-              </div>
-            </div>
-
-            <button id="btn-emergency-stop" type="button" class="btn-emergency">
-              ■ DETENER EMERGENCIA (ESPACIO / ESC)
-            </button>
-          </article>
-
-          <!-- Columna derecha: Auxiliares + Presets + Pulso manual en desplegables compactos -->
-          <div class="mando-side">
-            <details class="orchid-card orchid-fold">
-              <summary class="orchid-fold__sum">
-                <span class="card-title-orchid mb-0">Auxiliares y Energía</span>
-                <span class="badge-soft badge-soft--violet">9–14</span>
-              </summary>
-              <div class="orchid-fold__body">
-                <p class="card-sub-orchid mb-2">Luces, sonido, rutinas rápidas y control de energía (doble toque al apagar).</p>
-                <div id="aux-grid" class="aux-grid"></div>
-              </div>
-            </details>
-
-            <details class="orchid-card orchid-fold">
-              <summary class="orchid-fold__sum">
-                <span class="card-title-orchid mb-0">Presets Temporizados</span>
-                <span class="badge-soft badge-soft--pink">Auto</span>
-              </summary>
-              <div class="orchid-fold__body">
-                <p class="card-sub-orchid mb-2">Movimientos con duración fija y paro automático.</p>
-                <div id="preset-grid" class="aux-grid"></div>
-              </div>
-            </details>
-
-            <details class="orchid-card orchid-fold">
-              <summary class="orchid-fold__sum">
-                <span class="card-title-orchid mb-0">Pulso Temporizado Directo</span>
-                <span class="badge-soft badge-soft--plain">ms</span>
-              </summary>
-              <div class="orchid-fold__body">
-                <div class="pulse-row">
-                  <label for="pulse-cmd" class="visually-hidden">Movimiento para pulso</label>
-                  <select id="pulse-cmd" class="field-input"></select>
-                  <label for="pulse-ms" class="visually-hidden">Duración en milisegundos</label>
-                  <input
-                    id="pulse-ms"
-                    type="number"
-                    class="field-input pulse-ms-input"
-                    min="100"
-                    max="10000"
-                    step="100"
-                    value="800"
-                    title="Duración en ms"
-                  />
-                  <button id="btn-run-pulse" type="button" class="btn btn-orchid">Enviar pulso</button>
-                </div>
-              </div>
-            </details>
+            <span class="badge-soft badge-soft--violet">Gamepad Unificado</span>
           </div>
+
+          <section id="mando-gamepad" class="gamepad-shell" aria-label="Control estilo gamepad del vehículo">
+            <!-- Zona 1: Gatillos superiores L1 / R1 (Movimientos temporizados) -->
+            <div class="gamepad-bumpers" role="group" aria-label="Duración de movimientos temporizados">
+              <div class="gamepad-bumper-group">
+                <button type="button" class="gamepad-bumper is-active" data-duration-ms="0" aria-pressed="true">Continuo</button>
+                <button type="button" class="gamepad-bumper" data-duration-ms="500" aria-pressed="false">0.5 s</button>
+                <button type="button" class="gamepad-bumper" data-duration-ms="1000" aria-pressed="false">1 s</button>
+                <button type="button" class="gamepad-bumper" data-duration-ms="2000" aria-pressed="false">2 s</button>
+                <button type="button" class="gamepad-bumper" data-duration-ms="3000" aria-pressed="false">3 s</button>
+                <button type="button" class="gamepad-bumper" data-duration-ms="5000" aria-pressed="false">5 s</button>
+              </div>
+              <span id="mando-timer-status" class="gamepad-timer-pill" aria-live="polite">Modo: Continuo</span>
+            </div>
+
+            <div class="gamepad-body">
+              <!-- Zona 2: Izquierda — Joystick analógico único (Desplazamiento) -->
+              <div class="gamepad-left">
+                <span class="gamepad-zone-label">Desplazamiento</span>
+                <div class="joystick-box">
+                  <div
+                    id="joystick-track"
+                    class="joystick-track"
+                    role="application"
+                    aria-label="Joystick analógico de desplazamiento"
+                  >
+                    <span class="joy-mark joy-mark--n" aria-hidden="true">▲</span>
+                    <span class="joy-mark joy-mark--nw" aria-hidden="true">↖</span>
+                    <span class="joy-mark joy-mark--ne" aria-hidden="true">↗</span>
+                    <span class="joy-mark joy-mark--s" aria-hidden="true">▼</span>
+                    <span class="joy-mark joy-mark--w" aria-hidden="true">◀</span>
+                    <span class="joy-mark joy-mark--e" aria-hidden="true">▶</span>
+                    <div id="joystick-knob" class="joystick-knob">✦</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Zona 3: Puente central — DETENER (12) + Consola Demos / Rutinas -->
+              <div class="gamepad-center">
+                <button id="btn-emergency-stop" type="button" class="btn-emergency gamepad-stop-btn">
+                  ■ DETENER (12)
+                </button>
+                <div class="gamepad-demos">
+                  <div class="gamepad-demos__head">
+                    <span class="gamepad-zone-label">Demos / Rutinas</span>
+                    <span class="badge-soft badge-soft--pink">Macros</span>
+                  </div>
+                  <div
+                    id="mando-demos-grid"
+                    class="gamepad-demos-grid"
+                    role="group"
+                    aria-label="Demos y rutinas integradas"
+                  ></div>
+                </div>
+              </div>
+
+              <!-- Zona 4: Derecha — Cruceta táctil de Auxiliares + Energía -->
+              <div class="gamepad-right">
+                <span class="gamepad-zone-label">Auxiliares</span>
+                <div class="gamepad-aux-cross" role="group" aria-label="Cruceta táctil de auxiliares">
+                  <button type="button" class="gamepad-aux-btn" data-aux-hold="5" aria-label="Alzar pala (5)">
+                    <span aria-hidden="true">▲</span>
+                    <small>Pala</small>
+                  </button>
+                  <button
+                    type="button"
+                    class="gamepad-aux-btn"
+                    data-aux-toggle="9"
+                    aria-pressed="false"
+                    aria-label="Luces (9)"
+                  >
+                    <span aria-hidden="true">💡</span>
+                    <small>Luces</small>
+                  </button>
+                  <span class="gamepad-aux-hub" aria-hidden="true">AUX</span>
+                  <button
+                    type="button"
+                    class="gamepad-aux-btn"
+                    data-aux-toggle="10"
+                    aria-pressed="false"
+                    aria-label="Sonido (10)"
+                  >
+                    <span aria-hidden="true">🔊</span>
+                    <small>Sonido</small>
+                  </button>
+                  <button type="button" class="gamepad-aux-btn" data-aux-hold="6" aria-label="Bajar pala (6)">
+                    <span aria-hidden="true">▼</span>
+                    <small>Pala</small>
+                  </button>
+                </div>
+                <div class="gamepad-secondary-row" role="group" aria-label="Control de energía">
+                  <button type="button" class="gamepad-sec-btn" data-aux-action="13" aria-label="Encender (13)">
+                    ⚡ Encender
+                  </button>
+                  <button
+                    type="button"
+                    class="gamepad-sec-btn gamepad-sec-btn--danger"
+                    data-aux-action="14"
+                    aria-label="Apagar (14)"
+                  >
+                    ⏻ Apagar
+                  </button>
+                </div>
+              </div>
+            </div>
+          </section>
         </div>
       </section>
 

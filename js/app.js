@@ -40,6 +40,8 @@ export class OrchidIoTApp {
     this._selectedVehicleId = this._query.vehiculo || this._bridge.getSelectedVehicleId();
     this._rutinas = [];
     this._activeKey = null;
+    this._activeDemoKey = null;
+    this._demoClearTimer = null;
     this._healthTimer = null;
 
     this._controller = new ControlController({
@@ -48,7 +50,8 @@ export class OrchidIoTApp {
       hooks: {
         onDirection: (code) => this._ui.setActiveDirection(code),
         onAuxChange: (auxState) =>
-          this._ui.renderAux(this._controller.getCatalog(), auxState, (code) => this._controller.triggerAux(code)),
+          this._ui.renderGamepadCatalog(this._controller.getCatalog(), auxState),
+        onTimedChange: (info) => this._ui.setTimedModeUi(info),
         onNotice: (msg) => this._ui.toast(msg, "warn"),
         onLog: (level, msg) => this._ui.log(level, msg),
         onRequested: ({ nombre, codigo, origen, duracionMs }) => {
@@ -61,6 +64,8 @@ export class OrchidIoTApp {
           this._ui.setPipeline("http", `${ack.nombre} (${ack.codigo_fisico})`, meta);
           this._ui.log("ok", `HTTP OK: ${ack.nombre} (#${ack.evento_id})`);
           this._refreshDiagnostics();
+    this._ui.setTimedModeUi({ durationMs: null, running: false });
+    this._renderMandoDemos();
           if (this._currentView === "monitoreo") {
             this._loadHistory();
           }
@@ -73,6 +78,8 @@ export class OrchidIoTApp {
             this._ui.setMandoAlert(error.message);
           }
           this._refreshDiagnostics();
+    this._ui.setTimedModeUi({ durationMs: null, running: false });
+    this._renderMandoDemos();
         },
       },
     });
@@ -82,6 +89,8 @@ export class OrchidIoTApp {
       onStatus: (state, text) => {
         this._ui.setLink("wss", state, text);
         this._refreshDiagnostics();
+    this._ui.setTimedModeUi({ durationMs: null, running: false });
+    this._renderMandoDemos();
         if (state === "error") {
           this._controller.handleLinkLoss();
         }
@@ -178,6 +187,8 @@ export class OrchidIoTApp {
     this._ui.setLink("rds", "warn", "Sin verificar");
     this._ui.setLink("wss", "warn", "Desconectado");
     this._refreshDiagnostics();
+    this._ui.setTimedModeUi({ durationMs: null, running: false });
+    this._renderMandoDemos();
 
     if (this._query.returnTo === "gemelo") {
       document.getElementById("return-gemelo-notice")?.classList.remove("d-none");
@@ -208,6 +219,8 @@ export class OrchidIoTApp {
       this._ui.setLink("rds", "warn", "Sin verificar");
     }
     this._refreshDiagnostics();
+    this._ui.setTimedModeUi({ durationMs: null, running: false });
+    this._renderMandoDemos();
   }
 
   async _initAuthProviders() {
@@ -439,10 +452,8 @@ export class OrchidIoTApp {
       ]);
       const items = catRes?.items || [];
       this._controller.setCatalog(items);
-      this._ui.renderDpad(items);
-      this._ui.renderAux(items, this._controller.getAuxState(), (code) => this._controller.triggerAux(code));
-      this._ui.renderPresets(items, (cmdId) => this._controller.runPreset(cmdId));
-      this._ui.fillPulseSelect(items);
+      this._ui.renderGamepadCatalog(items, this._controller.getAuxState());
+      this._renderMandoDemos();
       this._joystick.setDisabled(false);
 
       if (estadoRes) {
@@ -465,6 +476,7 @@ export class OrchidIoTApp {
     if (!vehicleId) {
       this._rutinas = [];
       this._ui.renderRutinas([], { canRun: false, onRun: () => {} });
+      this._renderMandoDemos();
       return;
     }
     try {
@@ -472,19 +484,72 @@ export class OrchidIoTApp {
       this._rutinas = res?.items || [];
       this._ui.renderRutinas(this._rutinas, {
         canRun: !this._api.isGuest(),
-        onRun: async (rutina) => {
-          try {
-            await this._api.ejecutarRutina(vehicleId, rutina.id);
-            this._ui.toast(`Rutina «${rutina.nombre}» iniciada.`, "ok");
-          } catch (error) {
-            this._ui.toast(error.message, "error");
-          }
-        },
+        onRun: (rutina) => this._executeRoutine(vehicleId, rutina),
       });
+      this._renderMandoDemos();
     } catch {
       this._rutinas = [];
       this._ui.renderRutinas([], { canRun: false, onRun: () => {} });
+      this._renderMandoDemos();
     }
+  }
+
+  async _executeRoutine(vehicleId, rutina) {
+    try {
+      this._setActiveDemo("routine-" + rutina.id);
+      await this._api.ejecutarRutina(vehicleId, rutina.id);
+      this._ui.toast(`Rutina «${rutina.nombre}» iniciada.`, "ok");
+    } catch (error) {
+      this._setActiveDemo(null);
+      this._ui.toast(error.message, "error");
+    }
+  }
+
+  _setActiveDemo(key, autoClearMs = 0) {
+    if (this._demoClearTimer !== null) {
+      window.clearTimeout(this._demoClearTimer);
+      this._demoClearTimer = null;
+    }
+    this._activeDemoKey = key;
+    this._ui.setActiveDemoKey(key);
+    if (key && autoClearMs > 0) {
+      this._demoClearTimer = window.setTimeout(() => {
+        this._demoClearTimer = null;
+        if (this._activeDemoKey === key) {
+          this._activeDemoKey = null;
+          this._ui.setActiveDemoKey(null);
+        }
+      }, autoClearMs);
+    }
+  }
+
+  _renderMandoDemos() {
+    this._ui.renderGamepadDemos({
+      catalog: this._controller.getCatalog(),
+      rutinas: this._rutinas,
+      canRunRoutines: !this._api.isGuest(),
+      activeKey: this._activeDemoKey,
+      onRunFactory: async () => {
+        this._setActiveDemo("factory-11", 7500);
+        const ack = await this._controller.triggerAux(11);
+        if (!ack) {
+          this._setActiveDemo(null);
+        }
+      },
+      onRunRoutine: (rutina) => {
+        if (this._selectedVehicleId) {
+          this._executeRoutine(this._selectedVehicleId, rutina);
+        }
+      },
+      onRunPreset: async (item) => {
+        const key = `preset-${item.id}`;
+        this._setActiveDemo(key, Number(item.duracion_ms) || 1500);
+        const ack = await this._controller.runPreset(item.id);
+        if (!ack) {
+          this._setActiveDemo(null);
+        }
+      },
+    });
   }
 
   async _loadHistory() {
@@ -513,6 +578,8 @@ export class OrchidIoTApp {
   _handleWsEvent(payload) {
     const kind = String(payload.evento || "").toUpperCase();
     this._refreshDiagnostics();
+    this._ui.setTimedModeUi({ durationMs: null, running: false });
+    this._renderMandoDemos();
 
     if (kind === "ESTADO_INICIAL") {
       this._ui.setHardware(Boolean(payload.hardware_conectado));
@@ -532,6 +599,9 @@ export class OrchidIoTApp {
       this._ui.setPipeline("ws", `${name} (${code})`, meta);
       this._ui.setHero(name, `${payload.origen || "WSS"} · en vivo`, Number(code) !== APP_CONFIG.STOP_CODE);
       this._ui.log("info", `WSS comando: ${name} (${code}) [${payload.origen || "WSS"}]`);
+      if (Number(code) === APP_CONFIG.STOP_CODE) {
+        this._setActiveDemo(null);
+      }
       if (this._currentView === "monitoreo") {
         this._loadHistory();
       }
@@ -549,6 +619,9 @@ export class OrchidIoTApp {
     }
     if (kind === "RUTINA_INICIADA") {
       const rutina = this._rutinas.find((r) => Number(r.id) === Number(payload.rutina_id));
+      if (payload.rutina_id) {
+        this._setActiveDemo(`routine-${payload.rutina_id}`);
+      }
       this._ui.setRoutineBanner(`Ejecutando rutina: ${payload.nombre || "Rutina"}`);
       this._ui.renderTimeline({
         title: payload.nombre || "Rutina en ejecución",
@@ -560,6 +633,9 @@ export class OrchidIoTApp {
     }
     if (kind === "RUTINA_PASO") {
       const rutina = this._rutinas.find((r) => Number(r.id) === Number(payload.rutina_id));
+      if (payload.rutina_id) {
+        this._setActiveDemo(`routine-${payload.rutina_id}`);
+      }
       this._ui.setRoutineBanner(
         `${payload.nombre || "Rutina"} · Paso ${payload.paso_orden}/${payload.total_pasos}: ${payload.comando_nombre}`
       );
@@ -572,6 +648,7 @@ export class OrchidIoTApp {
       return;
     }
     if (["RUTINA_FINALIZADA", "RUTINA_CANCELADA", "RUTINA_INTERRUMPIDA"].includes(kind)) {
+      this._setActiveDemo(null);
       this._ui.setRoutineBanner("");
       const labels = {
         RUTINA_FINALIZADA: "Completada",
@@ -688,13 +765,16 @@ export class OrchidIoTApp {
       }
     });
 
-    // D-Pad táctil y ratón
-    for (const button of document.querySelectorAll(".dpad-btn[data-code]")) {
-      const code = Number(button.dataset.code);
-      if (code === APP_CONFIG.STOP_CODE) {
-        button.addEventListener("click", () => this._controller.emergencyStop());
-        continue;
-      }
+    // Gatillos superiores L1 / R1 (duraciones temporizadas)
+    for (const button of document.querySelectorAll("#mando-gamepad [data-duration-ms]")) {
+      button.addEventListener("click", () => {
+        this._controller.setTimedDuration(Number(button.dataset.durationMs));
+      });
+    }
+
+    // Cruceta derecha de auxiliares continuos/temporizados (5 Alzar pala, 6 Bajar pala)
+    for (const button of document.querySelectorAll("#mando-gamepad [data-aux-hold]")) {
+      const code = Number(button.dataset.auxHold);
       button.addEventListener("pointerdown", (event) => {
         if (button.disabled) {
           return;
@@ -714,20 +794,36 @@ export class OrchidIoTApp {
       button.addEventListener("contextmenu", (event) => event.preventDefault());
     }
 
-    // Botón de paro de emergencia
-    document.getElementById("btn-emergency-stop")?.addEventListener("click", () => {
-      this._joystick.reset();
-      this._controller.emergencyStop();
-    });
+    // Toggles de auxiliares (9 Luces, 10 Sonido) y botones de energía (13 Encender, 14 Apagar)
+    for (const button of document.querySelectorAll("#mando-gamepad [data-aux-toggle]")) {
+      const code = Number(button.dataset.auxToggle);
+      button.addEventListener("click", () => {
+        if (!button.disabled) {
+          this._controller.triggerAux(code);
+        }
+      });
+    }
+    for (const button of document.querySelectorAll("#mando-gamepad [data-aux-action]")) {
+      const code = Number(button.dataset.auxAction);
+      button.addEventListener("click", () => {
+        if (!button.disabled) {
+          this._controller.triggerAux(code);
+        }
+      });
+    }
 
-    // Pulso manual
-    document.getElementById("btn-run-pulse")?.addEventListener("click", () => {
-      const code = Number(document.getElementById("pulse-cmd")?.value);
-      const ms = Number(document.getElementById("pulse-ms")?.value);
-      if (code) {
-        this._controller.runPulse(code, ms);
+    const triggerStopAll = () => {
+      const wasRoutine = Boolean(this._activeDemoKey?.startsWith("routine-"));
+      this._joystick.reset();
+      this._setActiveDemo(null);
+      this._controller.emergencyStop();
+      if (wasRoutine && this._selectedVehicleId) {
+        this._api.cancelarRutina(this._selectedVehicleId).catch(() => {});
       }
-    });
+    };
+
+    // Botón de paro de emergencia
+    document.getElementById("btn-emergency-stop")?.addEventListener("click", triggerStopAll);
 
     // Cancelar rutina
     const cancelRoutine = async () => {
@@ -762,8 +858,7 @@ export class OrchidIoTApp {
       if (event.code === "Space" || event.code === "Escape") {
         event.preventDefault();
         this._activeKey = null;
-        this._joystick.reset();
-        this._controller.emergencyStop();
+        triggerStopAll();
         return;
       }
       const code = OrchidIoTApp.KEY_MAP[event.code];

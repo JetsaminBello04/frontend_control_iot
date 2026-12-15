@@ -432,7 +432,7 @@ export class UIRenderer {
     this.$("hero-chip").dataset.moving = moving ? "true" : "false";
   }
 
-  // ---------------------------------------------------------------- mando
+  // ---------------------------------------------------------------- gamepad unificado
   _findBase(catalog, code) {
     return catalog.find((item) => item.codigo_fisico === code && !item.duracion_ms) || null;
   }
@@ -441,91 +441,139 @@ export class UIRenderer {
     return Boolean(item) && item.activo && item.capacidad_activa !== false && item.base_activa !== false;
   }
 
-  renderDpad(catalog) {
-    for (const button of document.querySelectorAll(".dpad-btn[data-code]")) {
-      const code = Number(button.dataset.code);
-      if (code === APP_CONFIG.STOP_CODE) {
-        button.disabled = false;
-        continue;
-      }
-      const usable = UIRenderer.isUsable(this._findBase(catalog, code));
-      button.disabled = !usable;
-      button.title = usable ? "" : "Comando no disponible para tu perfil o desactivado";
+  renderGamepadCatalog(catalog, auxState) {
+    const hasCatalog = Array.isArray(catalog) && catalog.length > 0;
+    const isCodeUsable = (code) => (!hasCatalog ? true : UIRenderer.isUsable(this._findBase(catalog, code)));
+
+    for (const btn of document.querySelectorAll("#mando-gamepad [data-aux-hold]")) {
+      const code = Number(btn.dataset.auxHold);
+      const usable = isCodeUsable(code);
+      btn.disabled = !usable;
+      btn.title = usable ? "" : "Comando no disponible para tu perfil o desactivado";
+    }
+
+    for (const btn of document.querySelectorAll("#mando-gamepad [data-aux-toggle]")) {
+      const code = Number(btn.dataset.auxToggle);
+      const usable = isCodeUsable(code);
+      const on = Boolean(auxState?.get(code));
+      btn.disabled = !usable;
+      btn.classList.toggle("is-on", on);
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.title = usable ? "" : "Auxiliar no disponible para tu perfil o desactivado";
+    }
+
+    for (const btn of document.querySelectorAll("#mando-gamepad [data-aux-action]")) {
+      const code = Number(btn.dataset.auxAction);
+      const usable = isCodeUsable(code);
+      btn.disabled = !usable;
+      btn.title = usable ? "" : "Acción no disponible para tu perfil o desactivado";
     }
   }
 
   setActiveDirection(code) {
-    for (const button of document.querySelectorAll(".dpad-btn[data-code]")) {
-      button.classList.toggle("is-active", code !== null && Number(button.dataset.code) === code);
+    for (const btn of document.querySelectorAll("#mando-gamepad [data-aux-hold]")) {
+      btn.classList.toggle("is-active", code !== null && Number(btn.dataset.auxHold) === code);
+    }
+    const track = this.$("joystick-track");
+    if (track) {
+      const isJoyCode = [1, 2, 3, 4, 7, 8].includes(code);
+      track.classList.toggle("is-dragging", isJoyCode || Boolean(track.dataset.pointerDragging === "1"));
     }
   }
 
-  renderAux(catalog, auxState, onTrigger) {
-    const grid = this.$("aux-grid");
-    const items = catalog.filter(
-      (item) => !item.duracion_ms && item.categoria === "AUXILIAR"
-    );
-    if (!items.length) {
-      grid.replaceChildren(h("p", { class: "empty-note", text: "Sin auxiliares disponibles en tu perfil." }));
+  setTimedModeUi({ durationMs, running = false }) {
+    const selectedMs = Number(durationMs) > 0 ? Number(durationMs) : 0;
+    for (const btn of document.querySelectorAll("#mando-gamepad [data-duration-ms]")) {
+      const active = Number(btn.dataset.durationMs) === selectedMs;
+      btn.classList.toggle("is-active", active);
+      btn.setAttribute("aria-pressed", active ? "true" : "false");
+    }
+    const badge = this.$("mando-timer-status");
+    if (!badge) {
       return;
     }
-    grid.replaceChildren(
-      ...items.map((item) => {
-        const on = Boolean(auxState.get(item.codigo_fisico));
-        const toggles = APP_CONFIG.TOGGLE_CODES.includes(item.codigo_fisico);
-        return h(
-          "button",
-          {
-            type: "button",
-            class: `aux-btn${on ? " is-on" : ""}`,
-            disabled: !UIRenderer.isUsable(item),
-            onClick: () => onTrigger(item.codigo_fisico),
-          },
-          h("span", { class: "aux-name", text: item.nombre }),
-          h("span", {
-            class: "aux-meta",
-            text: toggles ? (on ? "ON" : "OFF") : `Código ${item.codigo_fisico}`,
-          })
-        );
-      })
-    );
+    const secs = selectedMs > 0 ? `${selectedMs >= 1000 && selectedMs % 1000 === 0 ? selectedMs / 1000 : (selectedMs / 1000).toFixed(1)} s` : "";
+    badge.classList.toggle("is-running", Boolean(running && selectedMs > 0));
+    badge.textContent = running && selectedMs > 0 ? `Ejecutando ${secs}...` : selectedMs > 0 ? `Temporizado: ${secs}` : "Modo: Continuo";
   }
 
-  renderPresets(catalog, onRun) {
-    const grid = this.$("preset-grid");
-    const items = catalog.filter((item) => item.duracion_ms);
-    if (!items.length) {
-      grid.replaceChildren(h("p", { class: "empty-note", text: "Aún no hay movimientos temporizados." }));
+  renderGamepadDemos({ catalog = [], rutinas = [], canRunRoutines = false, activeKey = null, onRunFactory, onRunRoutine, onRunPreset }) {
+    const grid = this.$("mando-demos-grid");
+    if (!grid) {
       return;
     }
-    grid.replaceChildren(
-      ...items.map((item) =>
+    const nodes = [];
+    const hasCatalog = Array.isArray(catalog) && catalog.length > 0;
+    const factoryItem = this._findBase(catalog, 11);
+    const factoryUsable = !hasCatalog || UIRenderer.isUsable(factoryItem);
+
+    nodes.push(
+      h(
+        "button",
+        {
+          type: "button",
+          class: `gamepad-demo-btn${activeKey === "factory-11" ? " is-running" : ""}`,
+          "data-demo-key": "factory-11",
+          "aria-pressed": activeKey === "factory-11" ? "true" : "false",
+          disabled: !factoryUsable,
+          title: factoryUsable ? "Demo rápida de fábrica (código 11)" : "No disponible en el catálogo actual",
+          onClick: () => onRunFactory?.(),
+        },
+        "✦ Demo Fábrica (11)"
+      )
+    );
+
+    for (const rutina of rutinas) {
+      const key = `routine-${rutina.id}`;
+      const allowed = canRunRoutines && rutina.activo !== false;
+      nodes.push(
         h(
           "button",
           {
             type: "button",
-            class: "aux-btn",
-            disabled: !UIRenderer.isUsable(item),
-            onClick: () => onRun(item.id),
+            class: `gamepad-demo-btn${activeKey === key ? " is-running" : ""}`,
+            "data-demo-key": key,
+            "aria-pressed": activeKey === key ? "true" : "false",
+            disabled: !allowed,
+            title: allowed ? `Ejecutar rutina (${rutina.pasos?.length || 0} pasos)` : "No disponible para tu rol",
+            onClick: () => onRunRoutine?.(rutina),
           },
-          h("span", { class: "aux-name", text: item.nombre }),
-          h("span", { class: "aux-meta", text: `${item.duracion_ms} ms` })
+          `▶ ${rutina.nombre}`
         )
-      )
-    );
+      );
+    }
+
+    const presets = (catalog || []).filter((item) => item.duracion_ms);
+    for (const item of presets) {
+      const key = `preset-${item.id}`;
+      const usable = UIRenderer.isUsable(item);
+      const secs = (Number(item.duracion_ms) / 1000).toFixed(item.duracion_ms % 1000 === 0 ? 0 : 1);
+      nodes.push(
+        h(
+          "button",
+          {
+            type: "button",
+            class: `gamepad-demo-btn${activeKey === key ? " is-running" : ""}`,
+            "data-demo-key": key,
+            "aria-pressed": activeKey === key ? "true" : "false",
+            disabled: !usable,
+            title: usable ? `${item.nombre} (${item.duracion_ms} ms)` : "Preset desactivado",
+            onClick: () => onRunPreset?.(item),
+          },
+          `⏱ ${item.nombre} (${secs} s)`
+        )
+      );
+    }
+
+    grid.replaceChildren(...nodes);
   }
 
-  fillPulseSelect(catalog) {
-    const select = this.$("pulse-cmd");
-    const items = catalog.filter(
-      (item) =>
-        !item.duracion_ms &&
-        ["DESPLAZAMIENTO", "MECANISMO"].includes(item.categoria) &&
-        UIRenderer.isUsable(item)
-    );
-    select.replaceChildren(
-      ...items.map((item) => h("option", { value: item.codigo_fisico, text: `${item.codigo_fisico} · ${item.nombre}` }))
-    );
+  setActiveDemoKey(activeKey) {
+    for (const btn of document.querySelectorAll("#mando-demos-grid [data-demo-key]")) {
+      const running = Boolean(activeKey && btn.dataset.demoKey === activeKey);
+      btn.classList.toggle("is-running", running);
+      btn.setAttribute("aria-pressed", running ? "true" : "false");
+    }
   }
 
   // ---------------------------------------------------------------- telemetría

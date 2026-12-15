@@ -222,81 +222,117 @@
               </button>
             </div>
 
-            <!-- MODALIDAD 1: MANUAL -->
+            <!-- MODALIDAD 1: MANUAL (Carcasa unificada estilo gamepad 1:1 con index.html) -->
             <div id="panel-manual" class="modality-panel" data-modality-panel="manual">
               <p class="card-sub-orchid mb-0">
-                Mantén pulsado o usa teclado (W/A/S/D, Q/E brazo, Espacio para DETENER).
+                Joystick y pala por toque o teclado (W/A/S/D, Q/E brazo, Espacio para DETENER).
               </p>
 
-              <div class="twin-dpad" role="group" aria-label="Cruceta de conducción 3D">
-                <button type="button" class="dpad-btn" data-twin-code="8" aria-label="Diagonal izquierda">↖</button>
-                <button type="button" class="dpad-btn" data-twin-code="1" aria-label="Avanzar">▲</button>
-                <button type="button" class="dpad-btn" data-twin-code="7" aria-label="Diagonal derecha">↗</button>
+              <section id="twin-gamepad" class="gamepad-shell" aria-label="Control estilo gamepad del Gemelo 3D">
+                <!-- Zona 1: Gatillos superiores L1 / R1 (Movimientos temporizados) -->
+                <div class="gamepad-bumpers" role="group" aria-label="Duración de movimientos temporizados">
+                  <div class="gamepad-bumper-group">
+                    <button type="button" class="gamepad-bumper is-active" data-duration-ms="0" aria-pressed="true">Continuo</button>
+                    <button type="button" class="gamepad-bumper" data-duration-ms="500" aria-pressed="false">0.5 s</button>
+                    <button type="button" class="gamepad-bumper" data-duration-ms="1000" aria-pressed="false">1 s</button>
+                    <button type="button" class="gamepad-bumper" data-duration-ms="2000" aria-pressed="false">2 s</button>
+                    <button type="button" class="gamepad-bumper" data-duration-ms="3000" aria-pressed="false">3 s</button>
+                    <button type="button" class="gamepad-bumper" data-duration-ms="5000" aria-pressed="false">5 s</button>
+                  </div>
+                  <span id="twin-timer-status" class="gamepad-timer-pill" aria-live="polite">Modo: Continuo</span>
+                </div>
 
-                <button type="button" class="dpad-btn" data-twin-code="3" aria-label="Girar izquierda">◀</button>
-                <button type="button" class="dpad-btn dpad-btn--stop" data-twin-code="12" aria-label="Detener">■</button>
-                <button type="button" class="dpad-btn" data-twin-code="4" aria-label="Girar derecha">▶</button>
-
-                <button type="button" class="dpad-btn" data-twin-code="5" aria-label="Alzar pala">↑ Pala</button>
-                <button type="button" class="dpad-btn" data-twin-code="2" aria-label="Retroceder">▼</button>
-                <button type="button" class="dpad-btn" data-twin-code="6" aria-label="Bajar pala">↓ Pala</button>
-              </div>
-
-              <div class="fold-pair">
-                <details class="orchid-fold">
-                  <summary class="orchid-fold__sum">
-                    <span>Auxiliares (9–14)</span>
-                    <span class="badge-soft badge-soft--violet">5</span>
-                  </summary>
-                  <div class="orchid-fold__body">
-                    <div class="btn-cluster justify-content-center">
-                      <button type="button" class="btn btn-soft btn-sm" data-twin-aux="9">Luces (9)</button>
-                      <button type="button" class="btn btn-soft btn-sm" data-twin-aux="10">Sonido (10)</button>
-                      <button type="button" class="btn btn-soft btn-sm" data-twin-aux="11">Rutina (11)</button>
-                      <button type="button" class="btn btn-soft btn-sm" data-twin-aux="13">Encender (13)</button>
-                      <button type="button" class="btn btn-danger-soft btn-sm" data-twin-aux="14">Apagar (14)</button>
+                <div class="gamepad-body">
+                  <!-- Zona 2: Izquierda — Joystick analógico único (Desplazamiento / Torreta) -->
+                  <div class="gamepad-left">
+                    <span class="gamepad-zone-label">Desplazamiento</span>
+                    <div class="joystick-box">
+                      <div
+                        id="twin-joystick-track"
+                        class="joystick-track"
+                        role="application"
+                        aria-label="Joystick analógico del Gemelo 3D"
+                      >
+                        <span class="joy-mark joy-mark--n" aria-hidden="true">▲</span>
+                        <span class="joy-mark joy-mark--nw" aria-hidden="true">↖</span>
+                        <span class="joy-mark joy-mark--ne" aria-hidden="true">↗</span>
+                        <span class="joy-mark joy-mark--s" aria-hidden="true">▼</span>
+                        <span class="joy-mark joy-mark--w" aria-hidden="true">◀</span>
+                        <span class="joy-mark joy-mark--e" aria-hidden="true">▶</span>
+                        <div id="twin-joystick-knob" class="joystick-knob">✦</div>
+                      </div>
                     </div>
                   </div>
-                </details>
 
-                <!-- Sliders manuales de articulaciones (habilitados en modo DEMO) -->
-                <details id="demo-joints-box" class="orchid-fold joint-sliders">
-                  <summary class="orchid-fold__sum">
-                    <span>Articulaciones 3D</span>
-                    <span class="badge-soft badge-soft--pink">±150°</span>
-                  </summary>
-                  <div class="orchid-fold__body">
-                    <div class="slider-row">
-                      <div class="slider-row__head">
-                        <label for="slider-turret">Giro torreta (-150° a +150°)</label>
-                        <span id="val-turret">0°</span>
+                  <!-- Zona 3: Puente central — DETENER (12) + Consola Demos / Rutinas -->
+                  <div class="gamepad-center">
+                    <button id="twin-gamepad-stop" type="button" class="btn-emergency gamepad-stop-btn">
+                      ■ DETENER (12)
+                    </button>
+                    <div class="gamepad-demos">
+                      <div class="gamepad-demos__head">
+                        <span class="gamepad-zone-label">Demos / Rutinas</span>
+                        <span class="badge-soft badge-soft--pink">Macros</span>
                       </div>
-                      <input id="slider-turret" type="range" min="-150" max="150" value="0" />
-                    </div>
-                    <div class="slider-row">
-                      <div class="slider-row__head">
-                        <label for="slider-boom">Brazo principal (7.4 cm)</label>
-                        <span id="val-boom">32°</span>
-                      </div>
-                      <input id="slider-boom" type="range" min="-12" max="62" value="32" />
-                    </div>
-                    <div class="slider-row">
-                      <div class="slider-row__head">
-                        <label for="slider-stick">Balancín (4.4 cm)</label>
-                        <span id="val-stick">-68°</span>
-                      </div>
-                      <input id="slider-stick" type="range" min="-112" max="-20" value="-68" />
-                    </div>
-                    <div class="slider-row">
-                      <div class="slider-row__head">
-                        <label for="slider-bucket">Cucharón 5 dientes</label>
-                        <span id="val-bucket">-24°</span>
-                      </div>
-                      <input id="slider-bucket" type="range" min="-95" max="40" value="-24" />
+                      <div
+                        id="twin-demos-grid"
+                        class="gamepad-demos-grid"
+                        role="group"
+                        aria-label="Demos y rutinas integradas del Gemelo 3D"
+                      ></div>
                     </div>
                   </div>
-                </details>
-              </div>
+
+                  <!-- Zona 4: Derecha — Cruceta táctil de Auxiliares + Energía -->
+                  <div class="gamepad-right">
+                    <span class="gamepad-zone-label">Auxiliares</span>
+                    <div class="gamepad-aux-cross" role="group" aria-label="Cruceta táctil de auxiliares 3D">
+                      <button type="button" class="gamepad-aux-btn" data-aux-hold="5" aria-label="Alzar pala (5)">
+                        <span aria-hidden="true">▲</span>
+                        <small>Pala</small>
+                      </button>
+                      <button
+                        type="button"
+                        class="gamepad-aux-btn"
+                        data-aux-toggle="9"
+                        aria-pressed="false"
+                        aria-label="Luces (9)"
+                      >
+                        <span aria-hidden="true">💡</span>
+                        <small>Luces</small>
+                      </button>
+                      <span class="gamepad-aux-hub" aria-hidden="true">AUX</span>
+                      <button
+                        type="button"
+                        class="gamepad-aux-btn"
+                        data-aux-toggle="10"
+                        aria-pressed="false"
+                        aria-label="Sonido (10)"
+                      >
+                        <span aria-hidden="true">🔊</span>
+                        <small>Sonido</small>
+                      </button>
+                      <button type="button" class="gamepad-aux-btn" data-aux-hold="6" aria-label="Bajar pala (6)">
+                        <span aria-hidden="true">▼</span>
+                        <small>Pala</small>
+                      </button>
+                    </div>
+                    <div class="gamepad-secondary-row" role="group" aria-label="Control de energía">
+                      <button type="button" class="gamepad-sec-btn" data-aux-action="13" aria-label="Encender (13)">
+                        ⚡ Encender
+                      </button>
+                      <button
+                        type="button"
+                        class="gamepad-sec-btn gamepad-sec-btn--danger"
+                        data-aux-action="14"
+                        aria-label="Apagar (14)"
+                      >
+                        ⏻ Apagar
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </section>
             </div>
 
             <!-- MODALIDAD 2: VISIÓN CV -->
@@ -423,6 +459,44 @@
                   </button>
                   <button id="btn-voice-discard" type="button" class="btn btn-soft btn-sm">Descartar</button>
                 </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Ajuste fino de articulaciones 3D (solo modo DEMO, fuera del gamepad) -->
+          <section id="demo-joints-box" class="orchid-card joint-sliders-card" aria-label="Ajuste fino de articulaciones 3D en modo DEMO">
+            <div class="joint-sliders-card__head">
+              <span class="card-title-orchid mb-0">Articulaciones 3D (DEMO)</span>
+              <span class="badge-soft badge-soft--pink">±150°</span>
+            </div>
+            <div class="joint-sliders-grid">
+              <div class="slider-row">
+                <div class="slider-row__head">
+                  <label for="slider-turret">Torreta (-150° a +150°)</label>
+                  <span id="val-turret">0°</span>
+                </div>
+                <input id="slider-turret" type="range" min="-150" max="150" value="0" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-row__head">
+                  <label for="slider-boom">Brazo principal (7.4 cm)</label>
+                  <span id="val-boom">32°</span>
+                </div>
+                <input id="slider-boom" type="range" min="-12" max="62" value="32" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-row__head">
+                  <label for="slider-stick">Balancín (4.4 cm)</label>
+                  <span id="val-stick">-68°</span>
+                </div>
+                <input id="slider-stick" type="range" min="-112" max="-20" value="-68" />
+              </div>
+              <div class="slider-row">
+                <div class="slider-row__head">
+                  <label for="slider-bucket">Cucharón 5 dientes</label>
+                  <span id="val-bucket">-24°</span>
+                </div>
+                <input id="slider-bucket" type="range" min="-95" max="40" value="-24" />
               </div>
             </div>
           </section>

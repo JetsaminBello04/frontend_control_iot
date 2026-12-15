@@ -21,6 +21,14 @@ export class TwinSync {
     this._lastSentAt = 0;
     this._lastWsLatencyMs = null;
     this._pendingWsReceivedAt = null;
+    this._demoStopTimer = null;
+  }
+
+  clearDemoTimer() {
+    if (this._demoStopTimer !== null) {
+      window.clearTimeout(this._demoStopTimer);
+      this._demoStopTimer = null;
+    }
   }
 
   getMode() {
@@ -44,6 +52,7 @@ export class TwinSync {
   }
 
   setMode(mode) {
+    this.clearDemoTimer();
     const next = mode === "REAL" ? "REAL" : "DEMO";
     this._mode = next;
     if (next === "DEMO") {
@@ -63,14 +72,18 @@ export class TwinSync {
     const isStop = code === APP_CONFIG.STOP_CODE || esEmergencia;
 
     if (this._mode === "DEMO") {
+      this.clearDemoTimer();
       this._kinematics.applyCommand(code);
       this._onLog("info", `[DEMO · ${origen}] Código ${code}${duracionMs ? ` (${duracionMs} ms)` : ""}`);
       if (duracionMs && !isStop) {
-        window.setTimeout(() => {
+        const clampedMs = Math.min(10000, Math.max(100, Number(duracionMs)));
+        this._demoStopTimer = window.setTimeout(() => {
+          this._demoStopTimer = null;
           if (this._mode === "DEMO" && this._kinematics.getState().comandoActivo === code) {
             this._kinematics.applyCommand(APP_CONFIG.STOP_CODE);
+            this._onTelemetry({ timedRunning: false, activeCode: APP_CONFIG.STOP_CODE });
           }
-        }, Math.min(10000, Math.max(100, Number(duracionMs))));
+        }, clampedMs);
       }
       return { ok: true, mode: "DEMO" };
     }
@@ -136,6 +149,7 @@ export class TwinSync {
 
   /** Salida segura (`pagehide` / `beforeunload`): emite 12 DETENER con `keepalive` si está en REAL. */
   safeExitStop() {
+    this.clearDemoTimer();
     this._kinematics.applyCommand(APP_CONFIG.STOP_CODE);
     if (this._mode === "REAL" && this._vehiculoId && this._api.isAuthenticated()) {
       this._api

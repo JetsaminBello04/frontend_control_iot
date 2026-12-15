@@ -8,7 +8,6 @@
 
 @media (max-width: 991.98px) {
   .auth-layout,
-  .mando-grid,
   .two-col-grid,
   .pipeline-grid,
   .guest-toolbar-grid {
@@ -31,7 +30,7 @@
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none;
     scroll-snap-type: x proximity;
-    padding-block: 1px;
+    padding: 4px 2px;
     gap: 0.3rem;
   }
 
@@ -288,105 +287,19 @@
     white-space: nowrap;
   }
 
-  /* Mando 2D completo above-the-fold sin scroll */
-  .controls-stage {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.42rem;
-    margin-block: 0.28rem 0.45rem;
-    touch-action: none;
-    user-select: none;
-    -webkit-user-select: none;
+  /* Gamepad unificado en móvil vertical (< 640px): Joystick izq · Cruceta Aux der · Puente central DETENER + Demos abajo */
+  .mando-head-strip {
+    padding: 0.34rem 0.55rem;
   }
 
-  .joystick-box {
-    width: 100%;
-    gap: 0.2rem;
-  }
-
-  .joystick-track {
-    width: clamp(118px, 34vw, 156px);
-    height: clamp(118px, 34vw, 156px);
-  }
-
-  .joystick-knob {
-    width: clamp(44px, 12.5vw, 58px);
-    height: clamp(44px, 12.5vw, 58px);
-    font-size: 1.1rem;
-  }
-
-  .joy-mark--n { top: 6px; }
-  .joy-mark--s { bottom: 6px; }
-  .joy-mark--w { left: 8px; }
-  .joy-mark--e { right: 8px; }
-
-  .dpad-grid {
-    width: auto;
-    max-width: 100%;
-    grid-template-columns: repeat(3, clamp(42px, 11.8vw, 54px));
-    gap: 4px;
-  }
-
-  .dpad-btn {
-    min-width: 42px;
-    min-height: 40px;
-    border-radius: 12px;
-    padding: 0.12rem;
-    font-size: 0.74rem;
-    line-height: 1.1;
+  .mando-head-strip .card-sub-orchid {
+    display: none;
   }
 
   .btn-emergency {
-    min-height: 40px;
-    font-size: 0.8rem;
+    min-height: 44px;
+    font-size: 0.82rem;
     padding-inline: 0.6rem;
-  }
-
-  .mando-side {
-    gap: 0.35rem;
-  }
-
-  .mando-side .orchid-fold__sum {
-    min-height: 36px;
-    padding: 0.28rem 0.65rem;
-  }
-
-  .mando-side .card-title-orchid {
-    font-size: 0.88rem;
-  }
-
-  /* Auxiliares, presets y pulso directo dentro de desplegables */
-  .aux-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.38rem;
-  }
-
-  .aux-btn {
-    min-height: 42px;
-    padding: 0.35rem 0.5rem;
-    border-radius: 12px;
-  }
-
-  .aux-name {
-    font-size: 0.8rem;
-  }
-
-  .aux-meta {
-    font-size: 0.7rem;
-  }
-
-  .pulse-row {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 88px;
-    gap: 0.4rem;
-  }
-
-  .pulse-ms-input {
-    width: 100%;
-  }
-
-  .pulse-row .btn {
-    grid-column: 1 / -1;
-    width: 100%;
   }
 
   /* Subpestañas, KPIs, filtros y listas con scroll interno acotado */
@@ -572,22 +485,6 @@
     gap: 0.55rem;
   }
 
-  /* Ocultar ayudas de teclado en móvil estrecho para mantener cero scroll */
-  .mando-primary .card-sub-orchid,
-  .joystick-box .tile-sub {
-    display: none;
-  }
-
-  .mando-primary .card-head {
-    align-items: center;
-    margin-bottom: 0.25rem;
-  }
-
-  .controls-stage {
-    gap: 0.35rem;
-    margin-block: 0.18rem 0.38rem;
-  }
-
   /* Modales perfectamente ajustados al viewport móvil */
   .orchid-dialog {
     width: calc(100vw - 24px);
@@ -656,30 +553,123 @@
     font-size: 0.74rem;
   }
 
-  .joystick-track {
-    width: 114px;
-    height: 114px;
+  .btn-emergency {
+    font-size: 0.78rem;
+    padding-inline: 0.5rem;
+  }
+}
+
+@media (max-width: 639.98px) {
+  .gamepad-shell {
+    padding: 0.52rem 0.5rem;
+    border-radius: 18px;
+    gap: 0.48rem;
   }
 
-  .joystick-knob {
-    width: 44px;
-    height: 44px;
+  .gamepad-bumpers {
+    gap: 0.28rem;
+    padding-bottom: 0.4rem;
   }
 
-  .dpad-grid {
-    grid-template-columns: repeat(3, 42px);
+  .gamepad-bumper-group {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+    gap: 0.28rem;
+  }
+
+  .gamepad-bumper {
+    width: 100%;
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.2rem 0.3rem;
+    font-size: 0.76rem;
+  }
+
+  .gamepad-timer-pill {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .gamepad-body {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem 0.35rem;
+    align-items: center;
+  }
+
+  .gamepad-left {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .gamepad-right {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .gamepad-center {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    padding: 0.46rem 0.5rem;
+    gap: 0.42rem;
+  }
+
+  .gamepad-left .joystick-track {
+    width: clamp(118px, 34vw, 140px);
+    height: clamp(118px, 34vw, 140px);
+  }
+
+  .gamepad-left .joystick-knob {
+    width: 46px;
+    height: 46px;
+    font-size: 1.05rem;
+  }
+
+  .joy-mark--n { top: 6px; }
+  .joy-mark--s { bottom: 6px; }
+  .joy-mark--w { left: 8px; }
+  .joy-mark--e { right: 8px; }
+  .joy-mark--nw { top: 15px; left: 15px; }
+  .joy-mark--ne { top: 15px; right: 15px; }
+
+  .gamepad-aux-cross {
+    grid-template-columns: repeat(3, 44px);
+    grid-template-rows: repeat(3, 44px);
     gap: 4px;
   }
 
-  .dpad-btn {
-    min-width: 42px;
-    min-height: 38px;
-    font-size: 0.72rem;
+  .gamepad-aux-btn {
+    min-width: 44px;
+    min-height: 44px;
+    border-radius: 12px;
+    padding: 2px;
   }
 
-  .btn-emergency {
-    font-size: 0.76rem;
-    padding-inline: 0.5rem;
+  .gamepad-aux-btn small {
+    font-size: 0.58rem;
+  }
+
+  .gamepad-secondary-row {
+    max-width: 162px;
+    gap: 4px;
+  }
+
+  .gamepad-sec-btn {
+    min-height: 44px;
+    min-width: 44px;
+    padding: 0.16rem 0.26rem;
+    font-size: 0.64rem;
+  }
+
+  .gamepad-stop-btn {
+    min-height: 48px;
+    font-size: 0.86rem;
+  }
+
+  .gamepad-demo-btn {
+    min-height: 44px;
+    padding: 0.2rem 0.44rem;
+    font-size: 0.69rem;
   }
 }
 
