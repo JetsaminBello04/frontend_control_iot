@@ -242,48 +242,60 @@
                 <button type="button" class="dpad-btn" data-twin-code="6" aria-label="Bajar pala">↓ Pala</button>
               </div>
 
-              <div class="btn-cluster justify-content-center">
-                <button type="button" class="btn btn-soft btn-sm" data-twin-aux="9">Luces (9)</button>
-                <button type="button" class="btn btn-soft btn-sm" data-twin-aux="10">Sonido (10)</button>
-                <button type="button" class="btn btn-soft btn-sm" data-twin-aux="11">Rutina (11)</button>
-                <button type="button" class="btn btn-soft btn-sm" data-twin-aux="13">Encender (13)</button>
-                <button type="button" class="btn btn-danger-soft btn-sm" data-twin-aux="14">Apagar (14)</button>
-              </div>
+              <div class="fold-pair">
+                <details class="orchid-fold">
+                  <summary class="orchid-fold__sum">
+                    <span>Auxiliares (9–14)</span>
+                    <span class="badge-soft badge-soft--violet">5</span>
+                  </summary>
+                  <div class="orchid-fold__body">
+                    <div class="btn-cluster justify-content-center">
+                      <button type="button" class="btn btn-soft btn-sm" data-twin-aux="9">Luces (9)</button>
+                      <button type="button" class="btn btn-soft btn-sm" data-twin-aux="10">Sonido (10)</button>
+                      <button type="button" class="btn btn-soft btn-sm" data-twin-aux="11">Rutina (11)</button>
+                      <button type="button" class="btn btn-soft btn-sm" data-twin-aux="13">Encender (13)</button>
+                      <button type="button" class="btn btn-danger-soft btn-sm" data-twin-aux="14">Apagar (14)</button>
+                    </div>
+                  </div>
+                </details>
 
-              <!-- Sliders manuales de articulaciones (habilitados en modo DEMO) -->
-              <div id="demo-joints-box" class="joint-sliders">
-                <div class="tile-top">
-                  <strong class="sub-heading mb-0">Articulaciones (Modo DEMO)</strong>
-                  <span class="badge-soft badge-soft--pink">±150° / ≥ 2 mm</span>
-                </div>
-                <div class="slider-row">
-                  <div class="slider-row__head">
-                    <label for="slider-turret">Giro torreta (-150° a +150°)</label>
-                    <span id="val-turret">0°</span>
+                <!-- Sliders manuales de articulaciones (habilitados en modo DEMO) -->
+                <details id="demo-joints-box" class="orchid-fold joint-sliders">
+                  <summary class="orchid-fold__sum">
+                    <span>Articulaciones 3D</span>
+                    <span class="badge-soft badge-soft--pink">±150°</span>
+                  </summary>
+                  <div class="orchid-fold__body">
+                    <div class="slider-row">
+                      <div class="slider-row__head">
+                        <label for="slider-turret">Giro torreta (-150° a +150°)</label>
+                        <span id="val-turret">0°</span>
+                      </div>
+                      <input id="slider-turret" type="range" min="-150" max="150" value="0" />
+                    </div>
+                    <div class="slider-row">
+                      <div class="slider-row__head">
+                        <label for="slider-boom">Brazo principal (7.4 cm)</label>
+                        <span id="val-boom">32°</span>
+                      </div>
+                      <input id="slider-boom" type="range" min="-12" max="62" value="32" />
+                    </div>
+                    <div class="slider-row">
+                      <div class="slider-row__head">
+                        <label for="slider-stick">Balancín (4.4 cm)</label>
+                        <span id="val-stick">-68°</span>
+                      </div>
+                      <input id="slider-stick" type="range" min="-112" max="-20" value="-68" />
+                    </div>
+                    <div class="slider-row">
+                      <div class="slider-row__head">
+                        <label for="slider-bucket">Cucharón 5 dientes</label>
+                        <span id="val-bucket">-24°</span>
+                      </div>
+                      <input id="slider-bucket" type="range" min="-95" max="40" value="-24" />
+                    </div>
                   </div>
-                  <input id="slider-turret" type="range" min="-150" max="150" value="0" />
-                </div>
-                <div class="slider-row">
-                  <div class="slider-row__head">
-                    <label for="slider-boom">Brazo principal (7.4 cm)</label>
-                    <span id="val-boom">32°</span>
-                  </div>
-                  <input id="slider-boom" type="range" min="-12" max="62" value="32" />
-                </div>
-                <div class="slider-row">
-                  <div class="slider-row__head">
-                    <label for="slider-stick">Balancín (4.4 cm)</label>
-                    <span id="val-stick">-68°</span>
-                  </div>
-                  <input id="slider-stick" type="range" min="-112" max="-20" value="-68" />
-                </div>
-                <div class="slider-row">
-                  <div class="slider-row__head">
-                    <label for="slider-bucket">Cucharón 5 dientes</label>
-                    <span id="val-bucket">-24°</span>
-                  </div>
-                  <input id="slider-bucket" type="range" min="-95" max="40" value="-24" />
-                </div>
+                </details>
               </div>
             </div>
 
@@ -312,16 +324,24 @@
                 </div>
               </div>
 
-              <div class="gesture-legend">
-                <span>✊ Puño → DETENER (0 ms)</span>
-                <span>✋ Palma → Avanzar (250 ms)</span>
-                <span>☝️ Índice L/R → Girar (250 ms)</span>
-                <span>👎 Pulgar abajo → Retroceder</span>
-                <span>✌️ Paz → Luces (250 ms)</span>
-                <span>👌 OK → Sonido (250 ms)</span>
-                <span>🤟 3 / 4 dedos → Pala ↑ / ↓</span>
-                <span>🤘 Rock → Rutina (550 ms)</span>
-              </div>
+              <details class="orchid-fold">
+                <summary class="orchid-fold__sum">
+                  <span>Guía de gestos CV (8)</span>
+                  <span class="badge-soft badge-soft--violet">Ver</span>
+                </summary>
+                <div class="orchid-fold__body">
+                  <div class="gesture-legend">
+                    <span>✊ Puño → DETENER (0 ms)</span>
+                    <span>✋ Palma → Avanzar (250 ms)</span>
+                    <span>☝️ Índice L/R → Girar (250 ms)</span>
+                    <span>👎 Pulgar abajo → Retroceder</span>
+                    <span>✌️ Paz → Luces (250 ms)</span>
+                    <span>👌 OK → Sonido (250 ms)</span>
+                    <span>🤟 3 / 4 dedos → Pala ↑ / ↓</span>
+                    <span>🤘 Rock → Rutina (550 ms)</span>
+                  </div>
+                </div>
+              </details>
             </div>
 
             <!-- MODALIDAD 3: SENSORES MÓVILES -->
@@ -407,13 +427,18 @@
             </div>
           </section>
 
-          <section class="orchid-card">
-            <div class="card-head mb-2">
-              <h2 class="card-title-orchid mb-0">Bitácora del Gemelo</h2>
-              <button id="btn-twin-clear-log" type="button" class="btn btn-soft btn-sm">Limpiar</button>
+          <details class="orchid-card orchid-fold studio-log-fold">
+            <summary class="orchid-fold__sum">
+              <span class="card-title-orchid mb-0">Bitácora del Gemelo</span>
+              <span class="badge-soft badge-soft--plain">Eventos</span>
+            </summary>
+            <div class="orchid-fold__body">
+              <div class="d-flex justify-content-end mb-2">
+                <button id="btn-twin-clear-log" type="button" class="btn btn-soft btn-sm">Limpiar</button>
+              </div>
+              <div id="twin-console" class="console-box studio-log" aria-live="polite"></div>
             </div>
-            <div id="twin-console" class="console-box studio-log" aria-live="polite"></div>
-          </section>
+          </details>
         </aside>
       </div>
     </main>

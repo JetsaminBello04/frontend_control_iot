@@ -244,25 +244,33 @@
       <section data-view-section="acceso" class="view-section">
         <div class="auth-layout">
           <article class="orchid-card auth-hero">
-            <span class="badge-soft badge-soft--pink mb-2">✦ Control IoT &amp; Gemelo Digital</span>
+            <span class="badge-soft badge-soft--pink mb-1">✦ Control IoT &amp; Gemelo Digital</span>
             <h1 class="auth-hero__title">Controla tu flota vehicular con estilo y precisión en vivo</h1>
-            <p class="auth-hero__desc">
-              Opera unidades reales vía WebSockets seguros, crea presets temporizados, programa rutinas autónomas
-              y visualiza cada movimiento en tiempo real en el Gemelo 3D.
-            </p>
             <div class="auth-hero__actions">
               <button id="btn-go-exhibicion" type="button" class="btn btn-orchid">
                 Explorar Exhibición como Invitado
               </button>
               <a class="btn btn-soft" href="./estudio-gemelo.html">Abrir Gemelo 3D</a>
             </div>
-            <div class="auth-hero__visual">
-              <img
-                src="./assets/modelo-orquidea-grua.svg"
-                alt="Vehículo IoT Orquídea Grúa"
-                class="auth-hero__img"
-              />
-            </div>
+            <details class="orchid-fold auth-info-fold">
+              <summary class="orchid-fold__sum">
+                <span>Detalles e ilustración de la flota</span>
+                <span class="badge-soft badge-soft--violet">Info</span>
+              </summary>
+              <div class="orchid-fold__body">
+                <p class="auth-hero__desc mb-2">
+                  Opera unidades reales vía WebSockets seguros, crea presets temporizados, programa rutinas autónomas
+                  y visualiza cada movimiento en tiempo real en el Gemelo 3D.
+                </p>
+                <div class="auth-hero__visual">
+                  <img
+                    src="./assets/modelo-orquidea-grua.svg"
+                    alt="Vehículo IoT Orquídea Grúa"
+                    class="auth-hero__img"
+                  />
+                </div>
+              </div>
+            </details>
           </article>
 
           <article class="orchid-card auth-panel">
@@ -446,39 +454,54 @@
             </button>
           </article>
 
-          <!-- Columna derecha: Auxiliares + Presets + Pulso manual -->
+          <!-- Columna derecha: Auxiliares + Presets + Pulso manual en desplegables compactos -->
           <div class="mando-side">
-            <article class="orchid-card">
-              <h3 class="card-title-orchid">Auxiliares y Energía</h3>
-              <p class="card-sub-orchid">Luces, sonido, rutinas rápidas y control de energía (doble toque al apagar).</p>
-              <div id="aux-grid" class="aux-grid"></div>
-            </article>
-
-            <article class="orchid-card">
-              <h3 class="card-title-orchid">Presets Temporizados</h3>
-              <p class="card-sub-orchid">Movimientos con duración fija y paro automático.</p>
-              <div id="preset-grid" class="aux-grid"></div>
-            </article>
-
-            <article class="orchid-card">
-              <h3 class="card-title-orchid">Pulso Temporizado Directo</h3>
-              <div class="pulse-row">
-                <label for="pulse-cmd" class="visually-hidden">Movimiento para pulso</label>
-                <select id="pulse-cmd" class="field-input"></select>
-                <label for="pulse-ms" class="visually-hidden">Duración en milisegundos</label>
-                <input
-                  id="pulse-ms"
-                  type="number"
-                  class="field-input pulse-ms-input"
-                  min="100"
-                  max="10000"
-                  step="100"
-                  value="800"
-                  title="Duración en ms"
-                />
-                <button id="btn-run-pulse" type="button" class="btn btn-orchid">Enviar pulso</button>
+            <details class="orchid-card orchid-fold">
+              <summary class="orchid-fold__sum">
+                <span class="card-title-orchid mb-0">Auxiliares y Energía</span>
+                <span class="badge-soft badge-soft--violet">9–14</span>
+              </summary>
+              <div class="orchid-fold__body">
+                <p class="card-sub-orchid mb-2">Luces, sonido, rutinas rápidas y control de energía (doble toque al apagar).</p>
+                <div id="aux-grid" class="aux-grid"></div>
               </div>
-            </article>
+            </details>
+
+            <details class="orchid-card orchid-fold">
+              <summary class="orchid-fold__sum">
+                <span class="card-title-orchid mb-0">Presets Temporizados</span>
+                <span class="badge-soft badge-soft--pink">Auto</span>
+              </summary>
+              <div class="orchid-fold__body">
+                <p class="card-sub-orchid mb-2">Movimientos con duración fija y paro automático.</p>
+                <div id="preset-grid" class="aux-grid"></div>
+              </div>
+            </details>
+
+            <details class="orchid-card orchid-fold">
+              <summary class="orchid-fold__sum">
+                <span class="card-title-orchid mb-0">Pulso Temporizado Directo</span>
+                <span class="badge-soft badge-soft--plain">ms</span>
+              </summary>
+              <div class="orchid-fold__body">
+                <div class="pulse-row">
+                  <label for="pulse-cmd" class="visually-hidden">Movimiento para pulso</label>
+                  <select id="pulse-cmd" class="field-input"></select>
+                  <label for="pulse-ms" class="visually-hidden">Duración en milisegundos</label>
+                  <input
+                    id="pulse-ms"
+                    type="number"
+                    class="field-input pulse-ms-input"
+                    min="100"
+                    max="10000"
+                    step="100"
+                    value="800"
+                    title="Duración en ms"
+                  />
+                  <button id="btn-run-pulse" type="button" class="btn btn-orchid">Enviar pulso</button>
+                </div>
+              </div>
+            </details>
           </div>
         </div>
       </section>
@@ -543,14 +566,22 @@
             </div>
           </div>
 
-          <div class="diag-grid mt-3">
-            <div class="diag-item"><span>REST</span><strong id="diag-rest">--</strong></div>
-            <div class="diag-item"><span>WSS</span><strong id="diag-ws">--</strong></div>
-            <div class="diag-item"><span>Latencia</span><strong id="diag-latency">-- ms</strong></div>
-            <div class="diag-item"><span>HTTP</span><strong id="diag-http">--</strong></div>
-            <div class="diag-item"><span>Reconexiones</span><strong id="diag-reconnects">0</strong></div>
-            <div class="diag-item"><span>Último WSS</span><strong id="diag-last-ws">Ninguno</strong></div>
-          </div>
+          <details class="orchid-fold mt-2">
+            <summary class="orchid-fold__sum">
+              <span>Diagnóstico de enlaces REST / WSS</span>
+              <span class="badge-soft badge-soft--plain">Telemetría</span>
+            </summary>
+            <div class="orchid-fold__body">
+              <div class="diag-grid">
+                <div class="diag-item"><span>REST</span><strong id="diag-rest">--</strong></div>
+                <div class="diag-item"><span>WSS</span><strong id="diag-ws">--</strong></div>
+                <div class="diag-item"><span>Latencia</span><strong id="diag-latency">-- ms</strong></div>
+                <div class="diag-item"><span>HTTP</span><strong id="diag-http">--</strong></div>
+                <div class="diag-item"><span>Reconexiones</span><strong id="diag-reconnects">0</strong></div>
+                <div class="diag-item"><span>Último WSS</span><strong id="diag-last-ws">Ninguno</strong></div>
+              </div>
+            </div>
+          </details>
         </article>
 
         <div class="two-col-grid">

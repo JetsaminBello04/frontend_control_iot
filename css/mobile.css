@@ -1,10 +1,9 @@
 /* ==========================================================================
-   Orchid IoT · Reglas Mobile-First, Responsividad y Accesibilidad (A11y)
-   - Targets táctiles >= 44x44 px
-   - Inputs/selects >= 16px en < 768px (sin auto-zoom iOS/Android)
-   - Cero desbordamiento horizontal en 360px, 390px, 768px y 1366px
-   - Tablas apiladas con data-label en pantallas pequeñas
-   - Respeto a prefers-reduced-motion
+   Orchid IoT · Reglas Mobile-First, Responsividad y Política "No Scroll"
+   - Todo el estado en reposo cabe en pantalla (scrollHeight <= innerHeight) en móvil, tablet y PC
+   - Scroll nunca deshabilitado: listas/tablas largas usan scroll interno acotado
+   - Inputs/selects >= 16px en <= 991.98px (sin auto-zoom iOS/Android)
+   - Cero desbordamiento horizontal en 360px, 390px, 412px, 768px y 1366px
    ========================================================================== */
 
 @media (max-width: 991.98px) {
@@ -14,111 +13,371 @@
   .pipeline-grid,
   .guest-toolbar-grid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0.55rem;
   }
 
+  /* Subnav en 1 sola fila compacta (tabs deslizables a la izq + sesión a la der) */
   .orchid-subnav__inner {
-    flex-direction: column;
-    align-items: stretch;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.45rem;
+    padding-block: 0.28rem;
+  }
+
+  .nav-pills-scroll {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    scroll-snap-type: x proximity;
+    padding-block: 1px;
+    gap: 0.3rem;
+  }
+
+  .nav-pill {
+    flex-shrink: 0;
+    min-height: 34px;
+    padding: 0.24rem 0.72rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
   }
 
   .session-cluster {
-    justify-content: space-between;
+    justify-content: flex-end;
+    gap: 0.35rem;
   }
-}
 
-@media (max-width: 767.98px) {
-  /* Prevenir auto-zoom en iOS/Android */
+  .session-chip {
+    min-width: 0;
+    padding: 0.24rem 0.55rem;
+    font-size: 0.76rem;
+  }
+
+  .session-cluster .btn.btn-sm {
+    min-height: 34px;
+    padding: 0.22rem 0.65rem;
+    font-size: 0.78rem;
+  }
+
   input,
   select,
   textarea,
   .field-input {
     font-size: 16px;
   }
+}
 
+@media (max-width: 767.98px) {
   .field-input--compact {
     min-width: 0;
     width: 100%;
   }
 
-  /* Header compacto y limpio en 360px / 390px */
+  .orchid-main {
+    padding-block: 0.28rem 0.3rem;
+  }
+
+  /* Header compacto y limpio en 360px / 390px / 412px */
   .orchid-header__inner {
-    min-height: 52px;
-    gap: 0.45rem;
-    padding-block: 0.4rem;
+    min-height: 44px;
+    gap: 0.35rem;
+    padding-block: 0.24rem;
   }
 
   .orchid-brand__title {
-    font-size: 0.96rem;
+    font-size: 0.94rem;
   }
 
   .orchid-brand__icon {
-    width: 26px;
-    height: 26px;
+    width: 24px;
+    height: 24px;
   }
 
   .link-pills {
-    gap: 0.3rem;
+    gap: 0.24rem;
   }
 
   .link-pill {
-    padding: 0.28rem 0.5rem;
-    font-size: 0.72rem;
-    gap: 0.26rem;
+    padding: 0.2rem 0.45rem;
+    font-size: 0.7rem;
+    gap: 0.22rem;
   }
 
-  /* En móvil muy compacto oculta el texto largo redundante manteniendo punto + clave + aria-label */
   .orchid-header .link-val {
     display: none;
   }
 
-  .nav-pills-scroll {
-    flex-wrap: wrap;
-    overflow-x: visible;
-    padding-block: 6px;
+  /* Banner de invitado compacto */
+  .guest-banner__inner {
+    padding-block: 0.3rem;
+    gap: 0.35rem;
+  }
+
+  .guest-banner__info,
+  .guest-banner__actions {
+    width: 100%;
+    justify-content: space-between;
     gap: 0.4rem;
   }
 
-  .nav-pill {
-    padding: 0.42rem 0.78rem;
+  .guest-banner__info strong {
+    font-size: 0.8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .guest-banner__actions .btn.btn-sm {
+    min-height: 34px;
+    padding: 0.2rem 0.62rem;
+  }
+
+  /* Tarjetas compactas */
+  .orchid-card {
+    padding: 0.62rem 0.72rem;
+    border-radius: 16px;
+  }
+
+  .card-head {
+    gap: 0.38rem;
+    margin-bottom: 0.42rem;
+  }
+
+  .card-title-orchid {
+    font-size: 0.96rem;
+    margin-bottom: 0.1rem;
+  }
+
+  .card-sub-orchid,
+  .tile-sub {
+    font-size: 0.76rem;
+    line-height: 1.28;
+  }
+
+  /* Acceso / Login sin scroll en móvil */
+  .auth-hero {
+    gap: 0.45rem;
+  }
+
+  .auth-hero__title {
+    font-size: 1.15rem;
+    line-height: 1.18;
+  }
+
+  .auth-hero__desc {
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+
+  .auth-hero__actions {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+  }
+
+  .auth-hero__actions .btn {
+    width: 100%;
+    min-height: 38px;
+    padding: 0.32rem 0.8rem;
+    font-size: 0.84rem;
+  }
+
+  .auth-hero__img {
+    max-height: 112px;
+  }
+
+  .auth-tabs {
+    margin-bottom: 0.55rem;
+  }
+
+  .auth-tabs .btn-chip {
+    min-height: 36px;
+    padding: 0.26rem 0.6rem;
+  }
+
+  .auth-form {
+    gap: 0.5rem;
+  }
+
+  .auth-form .field {
+    gap: 0.18rem;
+  }
+
+  .auth-form .field-input {
+    min-height: 38px;
+    padding: 0.36rem 0.72rem;
+  }
+
+  .auth-form .btn {
+    min-height: 40px;
+  }
+
+  /* Barra de unidad activa ultra compacta */
+  .unit-bar {
+    gap: 0.35rem;
+    margin-bottom: 0.45rem;
+    padding: 0.48rem 0.6rem;
+  }
+
+  .unit-bar__left {
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 0.38rem;
+  }
+
+  .unit-bar__left .link-pill {
+    min-height: 36px;
+    padding-inline: 0.5rem;
+  }
+
+  .unit-bar__selector {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .unit-bar__selector .field-input {
+    min-height: 36px;
+    padding: 0.24rem 0.55rem;
+  }
+
+  .unit-bar__selector .tile-sub {
+    display: none;
+  }
+
+  .unit-bar__right {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.35rem;
+  }
+
+  .hero-chip {
+    width: 100%;
+    min-width: 0;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding: 0.24rem 0.6rem;
+  }
+
+  .hero-chip strong {
     font-size: 0.82rem;
   }
 
-  .orchid-card {
-    padding: 1rem;
-    border-radius: 18px;
+  .unit-bar__tools {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 0.35rem;
+    align-items: center;
   }
 
+  .unit-bar__tools .field-input {
+    min-height: 36px;
+    padding: 0.24rem 0.55rem;
+  }
+
+  .unit-bar__tools .btn.btn-sm {
+    min-height: 36px;
+    padding: 0.24rem 0.55rem;
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+
+  /* Mando 2D completo above-the-fold sin scroll */
   .controls-stage {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 1rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.42rem;
+    margin-block: 0.28rem 0.45rem;
+    touch-action: none;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  .joystick-box {
+    width: 100%;
+    gap: 0.2rem;
   }
 
   .joystick-track {
-    width: 196px;
-    height: 196px;
+    width: clamp(118px, 34vw, 156px);
+    height: clamp(118px, 34vw, 156px);
   }
 
+  .joystick-knob {
+    width: clamp(44px, 12.5vw, 58px);
+    height: clamp(44px, 12.5vw, 58px);
+    font-size: 1.1rem;
+  }
+
+  .joy-mark--n { top: 6px; }
+  .joy-mark--s { bottom: 6px; }
+  .joy-mark--w { left: 8px; }
+  .joy-mark--e { right: 8px; }
+
   .dpad-grid {
-    width: 100%;
-    max-width: 280px;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: auto;
+    max-width: 100%;
+    grid-template-columns: repeat(3, clamp(42px, 11.8vw, 54px));
+    gap: 4px;
   }
 
   .dpad-btn {
-    min-height: 58px;
-    min-width: 44px;
+    min-width: 42px;
+    min-height: 40px;
+    border-radius: 12px;
+    padding: 0.12rem;
+    font-size: 0.74rem;
+    line-height: 1.1;
   }
 
-  .unit-bar__left,
-  .unit-bar__right,
-  .unit-bar__tools,
-  .admin-head-controls {
-    width: 100%;
+  .btn-emergency {
+    min-height: 40px;
+    font-size: 0.8rem;
+    padding-inline: 0.6rem;
   }
 
-  .unit-bar__selector,
-  .hero-chip {
-    width: 100%;
+  .mando-side {
+    gap: 0.35rem;
+  }
+
+  .mando-side .orchid-fold__sum {
+    min-height: 36px;
+    padding: 0.28rem 0.65rem;
+  }
+
+  .mando-side .card-title-orchid {
+    font-size: 0.88rem;
+  }
+
+  /* Auxiliares, presets y pulso directo dentro de desplegables */
+  .aux-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.38rem;
+  }
+
+  .aux-btn {
+    min-height: 42px;
+    padding: 0.35rem 0.5rem;
+    border-radius: 12px;
+  }
+
+  .aux-name {
+    font-size: 0.8rem;
+  }
+
+  .aux-meta {
+    font-size: 0.7rem;
+  }
+
+  .pulse-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 88px;
+    gap: 0.4rem;
   }
 
   .pulse-ms-input {
@@ -126,10 +385,95 @@
   }
 
   .pulse-row .btn {
+    grid-column: 1 / -1;
     width: 100%;
   }
 
-  /* Tablas responsivas apiladas en tarjetas mediante data-label */
+  /* Subpestañas, KPIs, filtros y listas con scroll interno acotado */
+  .subtabs-bar {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 0.3rem;
+    padding-bottom: 0.45rem;
+    margin-bottom: 0.5rem;
+  }
+
+  .subtabs-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .subtabs-bar .btn-chip {
+    flex-shrink: 0;
+    min-height: 34px;
+    padding: 0.25rem 0.7rem;
+    font-size: 0.78rem;
+  }
+
+  .admin-head-controls {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.4rem;
+  }
+
+  .kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .kpi-card {
+    padding: 0.55rem 0.68rem;
+  }
+
+  .kpi-card:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+
+  .kpi-value {
+    font-size: 1.2rem;
+  }
+
+  .audit-filter-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.4rem;
+  }
+
+  .support-grant-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .support-grant-row .field-input {
+    flex: 0 0 auto;
+    width: 100%;
+    min-height: 38px;
+  }
+
+  .support-grant-row .btn {
+    width: 100%;
+    min-height: 38px;
+  }
+
+  .diag-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.4rem;
+  }
+
+  .console-box {
+    min-height: 120px;
+    max-height: 180px;
+  }
+
+  /* Tablas responsivas apiladas en tarjetas con data-label + scroll interno acotado */
+  .table-wrap {
+    overflow-x: visible;
+    max-height: clamp(180px, 42dvh, 340px);
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+
   .table-orchid thead {
     position: absolute;
     width: 1px;
@@ -150,9 +494,9 @@
   }
 
   .table-orchid tr {
-    margin-bottom: 0.75rem;
-    padding: 0.75rem;
-    border-radius: 16px;
+    margin-bottom: 0.5rem;
+    padding: 0.55rem 0.68rem;
+    border-radius: 14px;
     border: 1px solid var(--orchid-border);
     background: #ffffff;
     box-shadow: var(--orchid-shadow-soft);
@@ -162,10 +506,12 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 0.65rem;
-    padding: 0.42rem 0;
+    gap: 0.55rem;
+    min-width: 0;
+    padding: 0.32rem 0;
     border-bottom: 1px dashed rgba(168, 85, 247, 0.18);
     text-align: right;
+    overflow-wrap: anywhere;
   }
 
   .table-orchid td:last-child {
@@ -175,29 +521,165 @@
   .table-orchid td::before {
     content: attr(data-label);
     font-weight: 700;
-    font-size: 0.78rem;
+    font-size: 0.72rem;
     color: var(--ink-secondary);
     text-align: left;
     flex-shrink: 0;
   }
 
+  .table-orchid td[data-label="Acciones"],
+  .table-orchid td:has(.btn-cluster) {
+    flex-direction: column;
+    align-items: stretch;
+    text-align: left;
+    padding-top: 0.42rem;
+  }
+
   .table-orchid td .btn-cluster {
-    justify-content: flex-end;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .table-orchid td .btn-cluster .btn {
+    flex: 1 1 auto;
+    min-height: 36px;
+  }
+
+  .orchid-footer {
+    padding: 0.34rem 0 calc(0.34rem + env(safe-area-inset-bottom, 0px));
+    font-size: 0.72rem;
+  }
+}
+
+@media (max-width: 575.98px) {
+  /* Ocultar etiqueta textual de sesión en <= 575.98px (mantiene punto + aria-label + botón) */
+  #session-text,
+  #twin-session-text {
+    display: none;
+  }
+
+  .session-chip {
+    padding: 0.3rem 0.42rem;
+  }
+
+  .unit-bar__left .link-val {
+    display: none;
+  }
+
+  .gallery-grid,
+  .owner-units-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.55rem;
+  }
+
+  /* Ocultar ayudas de teclado en móvil estrecho para mantener cero scroll */
+  .mando-primary .card-sub-orchid,
+  .joystick-box .tile-sub {
+    display: none;
+  }
+
+  .mando-primary .card-head {
+    align-items: center;
+    margin-bottom: 0.25rem;
+  }
+
+  .controls-stage {
+    gap: 0.35rem;
+    margin-block: 0.18rem 0.38rem;
+  }
+
+  /* Modales perfectamente ajustados al viewport móvil */
+  .orchid-dialog {
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+    max-height: 85dvh;
+    border-radius: 18px;
+  }
+
+  .orchid-dialog__form {
+    padding: 0.9rem;
+    gap: 0.65rem;
+  }
+
+  .orchid-dialog__foot {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .orchid-dialog__foot .btn {
+    flex: 1 1 0;
   }
 }
 
 @media (max-width: 380px) {
   .orchid-header__inner {
-    padding-inline: 0.65rem;
+    padding-inline: 0.6rem;
   }
 
   .orchid-brand__title {
-    font-size: 0.9rem;
+    font-size: 0.88rem;
   }
 
   .link-pill {
-    padding: 0.24rem 0.42rem;
-    font-size: 0.7rem;
+    padding: 0.2rem 0.38rem;
+    font-size: 0.68rem;
+  }
+
+  .nav-pills-scroll {
+    gap: 0.2rem;
+  }
+
+  .nav-pill {
+    padding: 0.2rem 0.44rem;
+    font-size: 0.72rem;
+  }
+
+  .session-cluster {
+    gap: 0.25rem;
+  }
+
+  .session-chip {
+    padding: 0.22rem 0.34rem;
+  }
+
+  .session-cluster .btn.btn-sm {
+    padding: 0.2rem 0.48rem;
+    font-size: 0.72rem;
+  }
+
+  .orchid-footer {
+    font-size: 0.63rem;
+    padding: 0.26rem 0;
+  }
+
+  .unit-bar__tools .btn.btn-sm {
+    padding: 0.22rem 0.48rem;
+    font-size: 0.74rem;
+  }
+
+  .joystick-track {
+    width: 114px;
+    height: 114px;
+  }
+
+  .joystick-knob {
+    width: 44px;
+    height: 44px;
+  }
+
+  .dpad-grid {
+    grid-template-columns: repeat(3, 42px);
+    gap: 4px;
+  }
+
+  .dpad-btn {
+    min-width: 42px;
+    min-height: 38px;
+    font-size: 0.72rem;
+  }
+
+  .btn-emergency {
+    font-size: 0.76rem;
+    padding-inline: 0.5rem;
   }
 }
 

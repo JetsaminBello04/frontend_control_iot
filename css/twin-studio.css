@@ -1,42 +1,44 @@
 /* ==========================================================================
    Orchid IoT · Estilos del Estudio Gemelo Digital 3D (`estudio-gemelo.html`)
-   Coherente con "Soft Lavender & Orchid Girlie Tech" y mobile-first WCAG
+   Diseño compacto sin scroll en reposo (PC 1366×768, Tablet 768×1024 y Móvil)
    ========================================================================== */
 
 .studio-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
+  gap: 0.65rem;
   flex-wrap: wrap;
-  margin-bottom: 1rem;
+  padding: 0.5rem 0.9rem;
+  margin-bottom: 0.55rem;
 }
 
 .studio-bar__group {
   display: flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: 0.5rem;
   flex-wrap: wrap;
 }
 
 .studio-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
-  gap: 1.1rem;
+  gap: 0.85rem;
   align-items: start;
 }
 
 .viewport-card {
   display: flex;
   flex-direction: column;
-  gap: 0.8rem;
+  gap: 0.48rem;
+  padding: 0.78rem 0.95rem;
 }
 
 .twin-viewport {
   position: relative;
   width: 100%;
-  height: clamp(320px, 54vh, 520px);
-  border-radius: 18px;
+  height: clamp(230px, 37dvh, 305px);
+  border-radius: 16px;
   overflow: hidden;
   border: 1px solid var(--orchid-border-strong);
   background: linear-gradient(160deg, #faf5ff 0%, #f3e8ff 65%, #fdf2f8 100%);
@@ -62,66 +64,85 @@
 .camera-bar {
   display: flex;
   align-items: center;
-  gap: 0.4rem;
+  gap: 0.35rem;
   flex-wrap: wrap;
+}
+
+.camera-bar .btn-chip {
+  min-height: 34px;
+  padding: 0.24rem 0.72rem;
+  font-size: 0.82rem;
 }
 
 .telemetry-strip {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
-  gap: 0.5rem;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 0.4rem;
 }
 
 .tele-cell {
-  padding: 0.52rem 0.72rem;
-  border-radius: 14px;
+  padding: 0.34rem 0.52rem;
+  border-radius: 12px;
   border: 1px solid var(--orchid-border);
   background: rgba(255, 255, 255, 0.9);
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
+  gap: 0.05rem;
+  min-width: 0;
 }
 
 .tele-cell span {
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   color: var(--ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tele-cell strong {
-  font-size: 0.86rem;
+  font-size: 0.82rem;
   color: var(--ink-main);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.viewport-card .btn-emergency {
+  min-height: 42px;
+  font-size: 0.9rem;
 }
 
 .studio-side {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 0.65rem;
 }
 
 .modality-tabs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.4rem;
-  margin-bottom: 0.9rem;
+  gap: 0.35rem;
+  margin-bottom: 0.65rem;
 }
 
 .modality-tabs .btn-chip {
-  padding-inline: 0.45rem;
-  font-size: 0.82rem;
+  min-height: 36px;
+  padding: 0.26rem 0.35rem;
+  font-size: 0.8rem;
 }
 
 .modality-panel {
   display: flex;
   flex-direction: column;
-  gap: 0.85rem;
+  gap: 0.6rem;
 }
 
 .twin-dpad {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
-  max-width: 290px;
+  gap: 0.38rem;
+  max-width: 242px;
   margin-inline: auto;
   width: 100%;
   touch-action: none;
@@ -129,42 +150,53 @@
   -webkit-user-select: none;
 }
 
-.joint-sliders {
+.twin-dpad .dpad-btn {
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 14px;
+  font-size: 0.84rem;
+}
+
+/* Acordeón de articulaciones DEMO */
+.orchid-fold.joint-sliders {
+  padding: 0;
+  display: block;
+}
+
+.orchid-fold.joint-sliders .orchid-fold__body {
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
-  padding: 0.85rem;
-  border-radius: 16px;
-  background: rgba(243, 232, 255, 0.52);
-  border: 1px solid var(--orchid-border);
+  gap: 0.45rem;
+  background: rgba(243, 232, 255, 0.45);
 }
 
 .slider-row {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
+  gap: 0.15rem;
 }
 
 .slider-row__head {
   display: flex;
   justify-content: space-between;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--ink-secondary);
 }
 
 .slider-row input[type="range"] {
   width: 100%;
-  min-height: 36px;
+  min-height: 32px;
   accent-color: var(--orchid-primary);
+  touch-action: pan-x;
 }
 
 /* Visión CV */
 .cv-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 3;
-  border-radius: 16px;
+  height: clamp(110px, 18dvh, 170px);
+  border-radius: 14px;
   overflow: hidden;
   border: 1px solid var(--orchid-border-strong);
   background: #2e1065;
@@ -181,7 +213,7 @@
 }
 
 .cv-progress-wrap {
-  height: 10px;
+  height: 8px;
   border-radius: 999px;
   background: #ede9fe;
   overflow: hidden;
@@ -198,8 +230,8 @@
 .gesture-legend {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.4rem;
-  font-size: 0.78rem;
+  gap: 0.35rem;
+  font-size: 0.76rem;
   color: var(--ink-secondary);
 }
 
@@ -207,22 +239,22 @@
 .sensor-readout {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.5rem;
+  gap: 0.4rem;
 }
 
 .sim-details {
   border-radius: 14px;
   border: 1px solid var(--orchid-border);
   background: rgba(255, 255, 255, 0.85);
-  padding: 0.75rem;
+  padding: 0.45rem 0.65rem;
 }
 
 .sim-details summary {
   cursor: pointer;
   font-weight: 700;
-  font-size: 0.86rem;
+  font-size: 0.82rem;
   color: var(--ink-main);
-  min-height: 44px;
+  min-height: 34px;
   display: flex;
   align-items: center;
 }
@@ -230,21 +262,21 @@
 /* Voz IA */
 .voice-wave {
   width: 100%;
-  height: 76px;
-  border-radius: 14px;
+  height: 54px;
+  border-radius: 12px;
   border: 1px solid var(--orchid-border);
   background: #faf5ff;
   display: block;
 }
 
 .voice-proposal {
-  padding: 0.85rem;
-  border-radius: 16px;
+  padding: 0.65rem;
+  border-radius: 14px;
   border: 1px solid var(--orchid-border-strong);
   background: linear-gradient(135deg, #faf5ff 0%, #fdf2f8 100%);
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.45rem;
 }
 
 .arm-toggle[data-armed="true"] {
@@ -254,30 +286,349 @@
 }
 
 .studio-log {
-  min-height: 130px;
-  max-height: 185px;
+  min-height: 100px;
+  max-height: 145px;
 }
 
 @media (max-width: 991.98px) {
   .studio-grid {
+    grid-template-columns: minmax(0, 1.12fr) minmax(0, 0.88fr);
+    gap: 0.6rem;
+  }
+
+  .twin-viewport {
+    height: clamp(240px, 34dvh, 330px);
+  }
+
+  .studio-side {
+    gap: 0.5rem;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 991.98px) {
+  .fold-pair {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
 @media (max-width: 767.98px) {
-  .twin-viewport {
-    height: 310px;
-  }
-
-  .modality-tabs {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .gesture-legend {
+  .studio-grid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0.35rem;
+  }
+
+  .studio-bar {
+    padding: 0.24rem 0.44rem;
+    gap: 0.2rem;
+    margin-bottom: 0.24rem;
   }
 
   .studio-bar__group {
     width: 100%;
+    gap: 0.28rem;
+  }
+
+  .studio-bar__group:first-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+
+  .studio-bar__group:first-child .chip-group {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.28rem;
+  }
+
+  .studio-bar__group:first-child .chip-group .btn-chip {
+    min-height: 31px;
+    padding: 0.15rem 0.4rem;
+    font-size: 0.76rem;
+  }
+
+  .arm-toggle {
+    width: 100%;
+    min-height: 31px;
+  }
+
+  .studio-bar__group:last-child {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.28rem;
+  }
+
+  .studio-bar__group:last-child .link-pill {
+    min-height: 32px;
+    padding: 0.14rem 0.45rem;
+  }
+
+  .studio-bar__group:last-child .field-input {
+    min-height: 32px;
+    padding: 0.16rem 0.5rem;
+  }
+
+  .studio-bar__group:last-child .btn.btn-sm {
+    min-height: 32px;
+    padding: 0.16rem 0.48rem;
+    font-size: 0.74rem;
+    white-space: nowrap;
+  }
+
+  .viewport-card {
+    padding: 0.4rem 0.5rem;
+    gap: 0.24rem;
+  }
+
+  .viewport-hud {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.3rem;
+  }
+
+  .viewport-hud > div {
+    min-width: 0;
+  }
+
+  .viewport-hud .card-title-orchid {
+    font-size: 0.86rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .viewport-hud .tile-sub {
+    display: none;
+  }
+
+  .twin-viewport {
+    height: clamp(134px, 16.8dvh, 182px);
+    border-radius: 12px;
+  }
+
+  /* Cámaras en 1 sola fila compacta y deslizable */
+  .camera-bar {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 0.24rem;
+  }
+
+  .camera-bar::-webkit-scrollbar {
+    display: none;
+  }
+
+  .camera-bar .btn-chip {
+    flex: 0 0 auto;
+    min-height: 29px;
+    padding: 0.12rem 0.52rem;
+    font-size: 0.73rem;
+  }
+
+  /* Telemetría en 1 sola fila compacta deslizable */
+  .telemetry-strip {
+    display: flex;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 0.26rem;
+  }
+
+  .telemetry-strip::-webkit-scrollbar {
+    display: none;
+  }
+
+  .telemetry-strip .tele-cell {
+    flex: 0 0 auto;
+    min-width: 78px;
+    padding: 0.18rem 0.42rem;
+    border-radius: 10px;
+  }
+
+  .telemetry-strip .tele-cell span {
+    font-size: 0.62rem;
+  }
+
+  .telemetry-strip .tele-cell strong {
+    font-size: 0.72rem;
+  }
+
+  .viewport-card .btn-emergency {
+    min-height: 32px;
+    font-size: 0.74rem;
+    padding-inline: 0.45rem;
+  }
+
+  .studio-side {
+    gap: 0.24rem;
+  }
+
+  .studio-side > .orchid-card {
+    padding: 0.32rem 0.44rem;
+  }
+
+  .modality-tabs {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0.22rem;
+    margin-bottom: 0.24rem;
+  }
+
+  .modality-tabs .btn-chip {
+    min-height: 30px;
+    padding: 0.14rem 0.12rem;
+    font-size: 0.72rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .modality-panel {
+    gap: 0.3rem;
+  }
+
+  #panel-manual > .card-sub-orchid {
+    display: none;
+  }
+
+  .twin-dpad {
+    max-width: 205px;
+    gap: 0.24rem;
+  }
+
+  .twin-dpad .dpad-btn {
+    min-height: 32px;
+    border-radius: 10px;
+    font-size: 0.74rem;
+  }
+
+  .fold-pair {
+    gap: 0.25rem;
+  }
+
+  .fold-pair .orchid-fold__sum,
+  .studio-log-fold .orchid-fold__sum,
+  #panel-cv .orchid-fold__sum {
+    min-height: 28px;
+    padding: 0.14rem 0.45rem;
+    font-size: 0.72rem;
+  }
+
+  /* CV, Sensores y Voz IA ultra compactos para caber sin scroll en <= 800px */
+  .modality-panel .section-toolbar {
+    flex-wrap: nowrap;
+    gap: 0.28rem;
+  }
+
+  .modality-panel .section-toolbar .badge-soft {
+    font-size: 0.66rem;
+    padding: 0.14rem 0.38rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .modality-panel .section-toolbar .btn.btn-sm {
+    min-height: 28px;
+    padding: 0.12rem 0.44rem;
+    font-size: 0.7rem;
+    white-space: nowrap;
+  }
+
+  .cv-stage {
+    height: 46px;
+  }
+
+  #panel-cv .tile-top {
+    font-size: 0.74rem;
+    margin-bottom: 2px !important;
+  }
+
+  .gesture-legend {
+    grid-template-columns: minmax(0, 1fr);
+    font-size: 0.72rem;
+  }
+
+  .sensor-readout {
+    gap: 0.26rem;
+  }
+
+  .sensor-readout .tele-cell {
+    padding: 0.2rem 0.34rem;
+  }
+
+  #panel-sensores > .tile-sub {
+    display: none;
+  }
+
+  .sim-details {
+    padding: 0.2rem 0.45rem;
+  }
+
+  .sim-details summary {
+    min-height: 28px;
+    font-size: 0.74rem;
+  }
+
+  .voice-wave {
+    height: 32px;
+  }
+
+  #form-voice-text {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    flex-direction: row;
+    gap: 0.3rem;
+  }
+
+  #form-voice-text .field-input {
+    min-height: 34px;
+    padding: 0.2rem 0.55rem;
+  }
+
+  #form-voice-text .btn {
+    width: auto;
+    min-height: 34px;
+    padding: 0.2rem 0.62rem;
+    font-size: 0.78rem;
+  }
+
+  .studio-log {
+    min-height: 80px;
+    max-height: 110px;
+  }
+}
+
+@media (max-width: 440px) {
+  .studio-bar__group:last-child .link-val {
+    display: none;
+  }
+
+  .fold-pair .orchid-fold__sum {
+    padding: 0.14rem 0.38rem;
+    font-size: 0.7rem;
+  }
+
+  .fold-pair .orchid-fold__sum .badge-soft {
+    display: none;
+  }
+
+  #panel-sensores .section-toolbar {
+    flex-wrap: wrap;
+  }
+
+  #panel-sensores .section-toolbar .btn-cluster {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.24rem;
+  }
+
+  #panel-sensores .section-toolbar .btn-cluster .btn {
+    padding: 0.14rem 0.25rem;
+    font-size: 0.7rem;
+    min-height: 29px;
   }
 }
