@@ -2,8 +2,8 @@ import { CvCamera } from "./cv-camera.js";
 import { CvGestureClassifier } from "./cv-gesture-classifier.js";
 
 /**
- * Rastreador de mano en vivo con MediaPipe Tasks Vision 0.10.14 (carga diferida)
- * y overlay de 21 nodos en paleta orquídea (#9333ea / #f472b6) y menta (#10b981).
+ * Rastreador bimanual de manos con MediaPipe Tasks Vision 0.10.14 (`numHands: 2`)
+ * y overlay de 21 nodos en paleta orquídea (#9333ea / #ec4899), menta (#10b981) y alerta roja (#e11d48).
  */
 export class CvHandTracker {
   static CONNECTIONS = Object.freeze([
@@ -54,7 +54,7 @@ export class CvHandTracker {
         delegate: "GPU",
       },
       runningMode: "VIDEO",
-      numHands: 1,
+      numHands: 2,
     });
     return this._landmarker;
   }
@@ -67,7 +67,7 @@ export class CvHandTracker {
     await this._camera.start();
     await this._ensureLandmarker();
     this._running = true;
-    this._onStatus({ state: "ok", label: "Cámara activa · muestra tu mano", progress: 0 });
+    this._onStatus({ state: "ok", label: "Cámara activa · izq desplazamiento / der auxiliares", progress: 0, emergency: false });
     this._loop();
   }
 
@@ -80,7 +80,19 @@ export class CvHandTracker {
     this._camera.stop();
     this._classifier.reset();
     this._clearCanvas();
-    this._onStatus({ state: "warn", label: "Cámara detenida", progress: 0 });
+    this._onStatus({ state: "warn", label: "Cámara detenida", progress: 0, emergency: false });
+  }
+
+  static _normalizeSide(handednessEntry, landmarks) {
+    const raw = String(handednessEntry?.categoryName || "").toLowerCase();
+    // En cámara frontal sin espejo previo de píxeles, la mano física izquierda aparece etiquetada como Right.
+    if (raw === "right") {
+      return "LEFT";
+    }
+    if (raw === "left") {
+      return "RIGHT";
+    }
+    return landmarks?.[0]?.x >= 0.5 ? "LEFT" : "RIGHT";
   }
 
   _clearCanvas() {
@@ -89,7 +101,7 @@ export class CvHandTracker {
     }
   }
 
-  _drawOverlay(landmarks, confirmed) {
+  _drawOverlay(hands, evaluation) {
     const w = this._video.videoWidth || 640;
     const h = this._video.videoHeight || 480;
     if (this._canvas.width !== w || this._canvas.height !== h) {
@@ -98,30 +110,51 @@ export class CvHandTracker {
     }
     const ctx = this._ctx;
     ctx.clearRect(0, 0, w, h);
-    if (!landmarks) {
+    if (!hands || hands.length === 0) {
       return;
     }
 
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = confirmed ? "#10b981" : "#c084fc";
-    for (const [a, b] of CvHandTracker.CONNECTIONS) {
-      const p1 = landmarks[a];
-      const p2 = landmarks[b];
-      ctx.beginPath();
-      ctx.moveTo(p1.x * w, p1.y * h);
-      ctx.lineTo(p2.x * w, p2.y * h);
-      ctx.stroke();
-    }
+    const isEmergency = Boolean(evaluation?.info?.emergency);
+    const confirmed = evaluation.progress >= 1 && evaluation.info.code !== 12;
 
-    for (let i = 0; i < landmarks.length; i += 1) {
-      const p = landmarks[i];
-      ctx.beginPath();
-      ctx.arc(p.x * w, p.y * h, i % 4 === 0 ? 5.5 : 3.8, 0, Math.PI * 2);
-      ctx.fillStyle = confirmed ? "#10b981" : i % 4 === 0 ? "#ec4899" : "#9333ea";
-      ctx.fill();
-      ctx.strokeStyle = "#ffffff";
-      ctx.lineWidth = 1.4;
-      ctx.stroke();
+    for (const hand of hands) {
+      const lm = hand.landmarks;
+      const isLeft = hand.side === "LEFT";
+      const lineColor = isEmergency ? "#e11d48" : confirmed ? "#10b981" : isLeft ? "#9333ea" : "#ec4899";
+
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = lineColor;
+      for (const [a, b] of CvHandTracker.CONNECTIONS) {
+        const p1 = lm[a];
+        const p2 = lm[b];
+        ctx.beginPath();
+        ctx.moveTo(p1.x * w, p1.y * h);
+        ctx.lineTo(p2.x * w, p2.y * h);
+        ctx.stroke();
+      }
+
+      // Vector de inclinación muñeca (0) -> nudillo medio (9) en mano izquierda
+      if (isLeft && !isEmergency) {
+        ctx.save();
+        ctx.lineWidth = 4.2;
+        ctx.strokeStyle = "#f59e0b";
+        ctx.beginPath();
+        ctx.moveTo(lm[0].x * w, lm[0].y * h);
+        ctx.lineTo(lm[9].x * w, lm[9].y * h);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      for (let i = 0; i < lm.length; i += 1) {
+        const p = lm[i];
+        ctx.beginPath();
+        ctx.arc(p.x * w, p.y * h, i % 4 === 0 ? 5.5 : 3.8, 0, Math.PI * 2);
+        ctx.fillStyle = isEmergency ? "#e11d48" : confirmed ? "#10b981" : isLeft ? "#7e22ce" : "#ec4899";
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+      }
     }
   }
 
@@ -133,14 +166,20 @@ export class CvHandTracker {
     if (this._video.readyState >= 2 && this._video.currentTime !== this._lastVideoTime) {
       this._lastVideoTime = this._video.currentTime;
       const result = this._landmarker.detectForVideo(this._video, now);
-      const hand = result?.landmarks?.[0] || null;
-      const evaluation = this._classifier.evaluate(hand, now);
-      this._drawOverlay(hand, evaluation.progress >= 1 && evaluation.info.code !== 12);
+      const rawHands = result?.landmarks || [];
+      const rawMeta = result?.handednesses || [];
+      const hands = rawHands.map((landmarks, idx) => ({
+        side: CvHandTracker._normalizeSide(rawMeta[idx]?.[0], landmarks),
+        landmarks,
+      }));
+      const evaluation = this._classifier.evaluate(hands, now);
+      this._drawOverlay(hands, evaluation);
       this._onStatus({
-        state: hand ? "ok" : "warn",
+        state: hands.length > 0 ? "ok" : "warn",
         label: evaluation.info.label,
         progress: evaluation.progress,
         code: evaluation.info.code,
+        emergency: Boolean(evaluation.info.emergency),
       });
       if (evaluation.triggerCode !== null) {
         this._onCommand(evaluation.triggerCode, "CV");

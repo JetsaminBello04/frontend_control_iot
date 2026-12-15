@@ -182,8 +182,20 @@
   height: clamp(110px, 18dvh, 170px);
   border-radius: 14px;
   overflow: hidden;
-  border: 1px solid var(--orchid-border-strong);
+  border: 2px solid var(--orchid-border-strong);
   background: #2e1065;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.cv-stage.is-emergency {
+  border-color: #e11d48;
+  box-shadow: 0 0 0 3px rgba(225, 29, 72, 0.32);
+}
+
+.badge-soft--danger {
+  background: var(--err-bg);
+  color: var(--err-text);
+  border-color: #e11d48;
 }
 
 .cv-video,
@@ -211,12 +223,51 @@
   transition: width 0.08s linear;
 }
 
+.cv-guide-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.cv-guide-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.cv-guide-group__title {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--orchid-primary-dark);
+}
+
 .gesture-legend {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0.35rem;
-  font-size: 0.76rem;
+  gap: 0.28rem 0.45rem;
+  font-size: 0.74rem;
   color: var(--ink-secondary);
+}
+
+.cv-safety-callout {
+  display: flex;
+  flex-direction: column;
+  gap: 0.16rem;
+  padding: 0.48rem 0.62rem;
+  border-radius: 12px;
+  border: 2px solid #e11d48;
+  background: #fff1f2;
+  color: #9f1239;
+  font-size: 0.75rem;
+  line-height: 1.3;
+  box-shadow: 0 0 0 2px rgba(225, 29, 72, 0.14);
+}
+
+.cv-safety-callout strong {
+  font-size: 0.78rem;
+  color: #be123c;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
 }
 
 /* Sensores */

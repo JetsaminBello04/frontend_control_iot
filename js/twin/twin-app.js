@@ -445,16 +445,22 @@ export class TwinStudioApp {
   }
 
   async _dispatchModalityCommand(code, origen) {
-    await this._sync.sendCommand({ codigo: code, origen });
+    await this._sync.sendCommand({
+      codigo: code,
+      origen,
+      esEmergencia: Number(code) === APP_CONFIG.STOP_CODE,
+    });
   }
 
   // ------------------------------------------------------------------ UI CV / Sensores / Voz
   _updateCvUi(info) {
     const badgeEl = this.$("cv-status-badge");
+    const isEmergency = Boolean(info.emergency);
     badgeEl.textContent = info.label || "CV";
-    badgeEl.className = `badge-soft badge-soft--${info.state === "ok" ? "ok" : "warn"}`;
+    badgeEl.className = `badge-soft badge-soft--${isEmergency ? "danger" : info.state === "ok" ? "ok" : "warn"}`;
     this.$("cv-gesture-label").textContent = info.label || "Sin gesto";
     this.$("cv-progress-bar").style.width = `${Math.round((info.progress || 0) * 100)}%`;
+    this.$("panel-cv")?.querySelector(".cv-stage")?.classList.toggle("is-emergency", isEmergency);
   }
 
   _updateSensorUi(info) {
