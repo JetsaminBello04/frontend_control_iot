@@ -469,6 +469,7 @@ export class TwinStudioApp {
     badgeEl.className = `badge-soft badge-soft--${info.state === "ok" ? "ok" : info.state === "error" ? "warn" : "plain"}`;
     this.$("sensor-pitch").textContent = `${info.pitch ?? 0}°`;
     this.$("sensor-roll").textContent = `${info.roll ?? 0}°`;
+    this.$("sensor-yaw").textContent = `${info.yaw ?? 0}°`;
     const name = TwinStudioApp.COMMAND_NAMES[info.code ?? 12] || "Detener";
     this.$("sensor-cmd").textContent = `${info.code ?? 12} · ${name}`;
   }
@@ -756,15 +757,20 @@ export class TwinStudioApp {
     const syncSim = () => {
       const b = Number(this.$("sim-beta").value);
       const g = Number(this.$("sim-gamma").value);
+      const a = Number(this.$("sim-alpha").value);
       this.$("sim-beta-val").textContent = `${b}°`;
       this.$("sim-gamma-val").textContent = `${g}°`;
-      this._sensors.simulateTilt(b, g);
+      this.$("sim-alpha-val").textContent = `${a}°`;
+      this._sensors.simulateTilt(b, g, a);
     };
     this.$("sim-beta").addEventListener("input", syncSim);
     this.$("sim-gamma").addEventListener("input", syncSim);
+    this.$("sim-alpha").addEventListener("input", syncSim);
     this.$("btn-sim-center").addEventListener("click", () => {
       this.$("sim-beta").value = "0";
       this.$("sim-gamma").value = "0";
+      this.$("sim-alpha").value = "0";
+      this._sensors.resetCalibration();
       syncSim();
     });
     this.$("btn-sim-shake-up").addEventListener("click", () => this._sensors.simulateShake("up"));

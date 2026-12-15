@@ -427,31 +427,39 @@
               <div class="sensor-readout">
                 <div class="tele-cell"><span>Pitch (β)</span><strong id="sensor-pitch">0°</strong></div>
                 <div class="tele-cell"><span>Roll (γ)</span><strong id="sensor-roll">0°</strong></div>
+                <div class="tele-cell"><span>Yaw (α)</span><strong id="sensor-yaw">0°</strong></div>
                 <div class="tele-cell"><span>Resuelto</span><strong id="sensor-cmd">12 · Neutro</strong></div>
               </div>
 
               <p class="tile-sub mb-0">
-                Deadzones: 10° pitch / 15° roll · Conflicto simultáneo extremo → 12 DETENER · Sacudida Z (±700 ms) → Pala 5/6.
+                Pitch β (adelante/atrás) → 1/2 · Roll γ (inclinar izq/der) → Diagonales 8/7 · Yaw α (rotar izq/der) → Giros 3/4 · Sacudida Z → Pala 5/6.
               </p>
 
               <details class="sim-details">
                 <summary>Simulador de sensores para escritorio</summary>
                 <div class="slider-row mt-2">
                   <div class="slider-row__head">
-                    <label for="sim-beta">Simular Pitch β (-50° a +50°)</label>
+                    <label for="sim-beta">Pitch β · Avanzar / Retroceder (-50° a +50°)</label>
                     <span id="sim-beta-val">0°</span>
                   </div>
                   <input id="sim-beta" type="range" min="-50" max="50" value="0" />
                 </div>
                 <div class="slider-row mt-2">
                   <div class="slider-row__head">
-                    <label for="sim-gamma">Simular Roll γ (-50° a +50°)</label>
+                    <label for="sim-gamma">Roll γ · Inclinar Izq / Der → Diagonales 8 / 7</label>
                     <span id="sim-gamma-val">0°</span>
                   </div>
                   <input id="sim-gamma" type="range" min="-50" max="50" value="0" />
                 </div>
+                <div class="slider-row mt-2">
+                  <div class="slider-row__head">
+                    <label for="sim-alpha">Yaw α · Rotar Izq / Der → Giros 3 / 4</label>
+                    <span id="sim-alpha-val">0°</span>
+                  </div>
+                  <input id="sim-alpha" type="range" min="-50" max="50" value="0" />
+                </div>
                 <div class="btn-cluster mt-2">
-                  <button id="btn-sim-center" type="button" class="btn btn-soft btn-sm">Centro (0°, 0°)</button>
+                  <button id="btn-sim-center" type="button" class="btn btn-soft btn-sm">Centro (0°, 0°, 0°)</button>
                   <button id="btn-sim-shake-up" type="button" class="btn btn-soft btn-sm">Sacudida +Z (Alzar)</button>
                   <button id="btn-sim-shake-down" type="button" class="btn btn-soft btn-sm">Sacudida -Z (Bajar)</button>
                 </div>

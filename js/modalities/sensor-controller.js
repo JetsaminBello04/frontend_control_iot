@@ -17,6 +17,9 @@ export class SensorController {
     this._active = false;
     this._lastBeta = 0;
     this._lastGamma = 0;
+    this._lastAlpha = 0;
+    this._hasAlphaOrigin = false;
+    this._lastEval = { pitch: 0, roll: 0, yaw: 0 };
     this._lastCode = 12;
 
     this._boundOrientation = (event) => this._handleOrientation(event);
@@ -45,16 +48,19 @@ export class SensorController {
         }
       }
     } catch (error) {
-      this._onStatus({ state: "warn", label: error.message, pitch: 0, roll: 0, code: 12 });
+      this._onStatus({ state: "warn", label: error.message, pitch: 0, roll: 0, yaw: 0, code: 12 });
       throw error;
     }
 
     this._active = true;
     this._lastCode = 12;
+    this._lastAlpha = 0;
+    this._hasAlphaOrigin = false;
+    this._lastEval = { pitch: 0, roll: 0, yaw: 0 };
     this._shake.reset();
     window.addEventListener("deviceorientation", this._boundOrientation);
     window.addEventListener("devicemotion", this._boundMotion);
-    this._onStatus({ state: "ok", label: "Sensores activos · calibra tu postura", pitch: 0, roll: 0, code: 12 });
+    this._onStatus({ state: "ok", label: "Sensores activos · calibra tu postura", pitch: 0, roll: 0, yaw: 0, code: 12 });
   }
 
   stop() {
@@ -65,25 +71,46 @@ export class SensorController {
     window.removeEventListener("deviceorientation", this._boundOrientation);
     window.removeEventListener("devicemotion", this._boundMotion);
     this._lastCode = 12;
-    this._onStatus({ state: "warn", label: "Sensores detenidos", pitch: 0, roll: 0, code: 12 });
+    this._hasAlphaOrigin = false;
+    this._lastEval = { pitch: 0, roll: 0, yaw: 0 };
+    this._onStatus({ state: "warn", label: "Sensores detenidos", pitch: 0, roll: 0, yaw: 0, code: 12 });
   }
 
   calibrateNeutral() {
-    this._tilt.calibrate(this._lastBeta, this._lastGamma);
+    this._hasAlphaOrigin = true;
+    this._tilt.calibrate(this._lastBeta, this._lastGamma, this._lastAlpha);
     this._lastCode = 12;
-    this._onStatus({ state: "ok", label: "Posición neutra calibrada", pitch: 0, roll: 0, code: 12 });
+    this._lastEval = { pitch: 0, roll: 0, yaw: 0 };
+    this._onStatus({ state: "ok", label: "Posición neutra calibrada", pitch: 0, roll: 0, yaw: 0, code: 12 });
+  }
+
+  resetCalibration() {
+    this._tilt.resetCalibration();
+    this._hasAlphaOrigin = false;
+    this._lastEval = { pitch: 0, roll: 0, yaw: 0 };
   }
 
   _handleOrientation(event) {
     if (!this._active) {
       return;
     }
-    if (event.beta === null && event.gamma === null) {
+    if (event.beta === null && event.gamma === null && event.alpha === null) {
       return;
     }
     this._lastBeta = Number(event.beta) || 0;
     this._lastGamma = Number(event.gamma) || 0;
-    this._processTilt(this._lastBeta, this._lastGamma);
+
+    let rawAlpha = null;
+    if (event.alpha !== null && event.alpha !== undefined) {
+      this._lastAlpha = Number(event.alpha) || 0;
+      if (!this._hasAlphaOrigin) {
+        this._hasAlphaOrigin = true;
+        this._tilt.calibrateAlpha(this._lastAlpha);
+      }
+      rawAlpha = this._lastAlpha;
+    }
+
+    this._processTilt(this._lastBeta, this._lastGamma, rawAlpha);
   }
 
   _handleMotion(event) {
@@ -100,21 +127,24 @@ export class SensorController {
       this._onStatus({
         state: "ok",
         label: hit.label,
-        pitch: this._lastBeta,
-        roll: this._lastGamma,
+        pitch: Math.round(this._lastEval.pitch),
+        roll: Math.round(this._lastEval.roll),
+        yaw: Math.round(this._lastEval.yaw),
         code: hit.code,
       });
       this._onCommand(hit.code, "SENSOR");
     }
   }
 
-  _processTilt(beta, gamma) {
-    const res = this._tilt.evaluate(beta, gamma);
+  _processTilt(beta, gamma, alpha = null) {
+    const res = this._tilt.evaluate(beta, gamma, alpha);
+    this._lastEval = { pitch: res.pitch, roll: res.roll, yaw: res.yaw };
     this._onStatus({
       state: res.conflict ? "error" : "ok",
       label: res.label,
       pitch: Math.round(res.pitch),
       roll: Math.round(res.roll),
+      yaw: Math.round(res.yaw),
       code: res.code,
       conflict: res.conflict,
     });
@@ -125,10 +155,11 @@ export class SensorController {
   }
 
   /** Simulador plegable para escritorio sin acelerómetro físico. */
-  simulateTilt(beta, gamma) {
+  simulateTilt(beta, gamma, yawDeg = 0) {
     this._lastBeta = Number(beta) || 0;
     this._lastGamma = Number(gamma) || 0;
-    this._processTilt(this._lastBeta, this._lastGamma);
+    this._lastAlpha = -(Number(yawDeg) || 0);
+    this._processTilt(this._lastBeta, this._lastGamma, this._lastAlpha);
   }
 
   simulateShake(direction) {
@@ -138,8 +169,9 @@ export class SensorController {
       this._onStatus({
         state: "ok",
         label: `${hit.label} (simulado)`,
-        pitch: Math.round(this._lastBeta),
-        roll: Math.round(this._lastGamma),
+        pitch: Math.round(this._lastEval.pitch),
+        roll: Math.round(this._lastEval.roll),
+        yaw: Math.round(this._lastEval.yaw),
         code: hit.code,
       });
       this._onCommand(hit.code, "SENSOR");
