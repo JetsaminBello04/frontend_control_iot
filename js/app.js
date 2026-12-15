@@ -360,11 +360,34 @@ export class OrchidIoTApp {
       this._updateGemeloLink();
       return;
     }
-    try {
-      const res = await this._api.vehiculos();
-      this._vehicles = res?.items || [];
-    } catch {
-      this._vehicles = [];
+    if (this._api.isGuest()) {
+      const reserva = this._api.getReserva();
+      const guestId = Number(reserva?.vehiculo_id || preferredId || 0);
+      if (guestId > 0) {
+        try {
+          const unit = await this._api.vehiculo(guestId);
+          this._vehicles = unit ? [unit] : [];
+        } catch {
+          this._vehicles = [
+            {
+              id: guestId,
+              nombre: reserva?.vehiculo_nombre || `Unidad #${guestId}`,
+              estado_comercial: "EXHIBICION",
+              modelo: "Unidad IoT",
+              hw_en_linea: false,
+            },
+          ];
+        }
+      } else {
+        this._vehicles = [];
+      }
+    } else {
+      try {
+        const res = await this._api.vehiculos();
+        this._vehicles = res?.items || [];
+      } catch {
+        this._vehicles = [];
+      }
     }
     let nextId = null;
     if (preferredId && this._vehicles.some((v) => Number(v.id) === Number(preferredId))) {

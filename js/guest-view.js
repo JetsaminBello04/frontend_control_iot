@@ -381,17 +381,26 @@ export class GuestView {
     }
     try {
       const data = await this._api.reservaActual();
-      if (!data?.activa || !data?.reserva) {
+      const reserva = data?.reserva ?? (data && data.id ? data : null);
+      const activa =
+        typeof data?.activa === "boolean"
+          ? data.activa
+          : Boolean(
+              reserva &&
+                String(reserva.estado || "").toUpperCase() === "ACTIVA" &&
+                Number(reserva.segundos_restantes || 0) > 0
+            );
+      if (!activa || !reserva) {
         this.stopCountdown();
         this._onExpired?.("Tu reserva temporal ya no está activa.");
         return;
       }
-      this._api.updateReserva(data.reserva);
-      const parsed = Date.parse(data.reserva.expira_en);
+      this._api.updateReserva(reserva);
+      const parsed = Date.parse(reserva.expira_en);
       if (!Number.isNaN(parsed)) {
         this._expiresAtMs = parsed;
       }
-      this._ui.setGuestBanner(true, data.reserva.vehiculo_nombre || `Unidad #${data.reserva.vehiculo_id}`);
+      this._ui.setGuestBanner(true, reserva.vehiculo_nombre || `Unidad #${reserva.vehiculo_id}`);
     } catch (error) {
       if (error.status === 401 || error.status === 403) {
         this.stopCountdown();

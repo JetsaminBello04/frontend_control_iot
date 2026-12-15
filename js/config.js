@@ -5,13 +5,14 @@
  * edita ÚNICAMENTE `PRODUCTION_API_URL` con tu dominio HTTPS real, sin barra final.
  *
  * Detección automática de entorno:
- *  - `127.0.0.1` / `localhost`  -> LOCAL_API_URL  (http / ws)
- *  - cualquier otro host (ej. *.github.io) -> PRODUCTION_API_URL (https / wss)
+ *  - Por defecto (GitHub Pages y pruebas locales en 127.0.0.1:5500 / localhost:5500):
+ *    apunta a PRODUCTION_API_URL (https / wss).
+ *  - Si agregas `?backend=local` en 127.0.0.1/localhost: usa LOCAL_API_URL (http://127.0.0.1:8000).
  *
  * No almacenar contraseñas, secretos ni tokens en este archivo.
  */
 
-const PRODUCTION_API_URL = "https://[TU_DOMINIO].duckdns.org";
+const PRODUCTION_API_URL = "https://orchid-iot.duckdns.org";
 const LOCAL_API_URL = "http://127.0.0.1:8000";
 
 function normalizeBaseUrl(rawUrl) {
@@ -23,8 +24,14 @@ export function isLocalHost(hostname) {
   return host === "127.0.0.1" || host === "localhost";
 }
 
-export function resolveBackendBaseUrl(hostname) {
-  return normalizeBaseUrl(isLocalHost(hostname) ? LOCAL_API_URL : PRODUCTION_API_URL);
+export function resolveBackendBaseUrl(hostname, search = "") {
+  if (isLocalHost(hostname)) {
+    const params = new URLSearchParams(search || "");
+    if (params.get("backend") === "local") {
+      return normalizeBaseUrl(LOCAL_API_URL);
+    }
+  }
+  return normalizeBaseUrl(PRODUCTION_API_URL);
 }
 
 export function buildWsBaseUrl(httpBaseUrl) {
@@ -40,10 +47,12 @@ export function buildWsBaseUrl(httpBaseUrl) {
 
 const CURRENT_HOSTNAME =
   typeof window !== "undefined" && window.location ? window.location.hostname : "127.0.0.1";
-const BACKEND_URL = resolveBackendBaseUrl(CURRENT_HOSTNAME);
+const CURRENT_SEARCH =
+  typeof window !== "undefined" && window.location ? window.location.search : "";
+const BACKEND_URL = resolveBackendBaseUrl(CURRENT_HOSTNAME, CURRENT_SEARCH);
 
 export const APP_CONFIG = Object.freeze({
-  ENVIRONMENT: isLocalHost(CURRENT_HOSTNAME) ? "local" : "production",
+  ENVIRONMENT: BACKEND_URL === LOCAL_API_URL ? "local" : "production",
   PRODUCTION_API_URL: normalizeBaseUrl(PRODUCTION_API_URL),
   BACKEND_BASE_URL: BACKEND_URL,
   API_BASE_URL: `${BACKEND_URL}/api`,
@@ -55,7 +64,7 @@ export const APP_CONFIG = Object.freeze({
   ORIGINS: Object.freeze(["WEB", "CV"]),
   GUEST_DURATIONS: Object.freeze([60, 180, 300]),
 
-  REQUEST_TIMEOUT_MS: 7000,
+  REQUEST_TIMEOUT_MS: 12000,
   HEALTH_POLL_INTERVAL_MS: 15000,
   COMMAND_THROTTLE_MS: 140,
   POWER_OFF_CONFIRM_MS: 3000,

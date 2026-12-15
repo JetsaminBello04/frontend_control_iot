@@ -230,8 +230,29 @@ export class TwinStudioApp {
       return;
     }
     try {
-      const res = await this._api.vehiculos();
-      this._vehicles = res?.items || [];
+      if (this._api.isGuest()) {
+        const reserva = this._api.getReserva();
+        const guestId = Number(reserva?.vehiculo_id || this._selectedVehicleId || 0);
+        if (guestId > 0) {
+          let unit = null;
+          try {
+            unit = await this._api.vehiculo(guestId);
+          } catch {
+            unit = {
+              id: guestId,
+              nombre: reserva?.vehiculo_nombre || `Unidad #${guestId}`,
+              estado_comercial: "EXHIBICION",
+              hw_en_linea: false,
+            };
+          }
+          this._vehicles = unit ? [unit] : [];
+        } else {
+          this._vehicles = [];
+        }
+      } else {
+        const res = await this._api.vehiculos();
+        this._vehicles = res?.items || [];
+      }
       if (!this._vehicles.length) {
         select.replaceChildren(h("option", { value: "", text: "Sin unidades asignadas" }));
         return;

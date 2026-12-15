@@ -250,7 +250,7 @@ export class ApiClient {
 
   // ------------------------------------------------------------------ salud / auth
   health() {
-    return this._get("/health", { auth: false, timeoutMs: 5000 });
+    return this._get("/health", { auth: false, timeoutMs: 12000 });
   }
 
   providers() {
