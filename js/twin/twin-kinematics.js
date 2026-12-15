@@ -28,9 +28,9 @@ export const DIMENSIONES_1_64 = Object.freeze({
   CUCHARON_ALTO: 0.020,
   DESPEJE_MIN_Y: 0.002,
   TORRETA_BASE_Y: 0.024,
-  BRAZO_PIVOTE_Y_LOCAL: 0.016,
-  BRAZO_PIVOTE_Z_LOCAL: 0.020,
-  BRAZO_PIVOTE_X_LOCAL: 0.008,
+  BRAZO_PIVOTE_Y_LOCAL: 0.0124,
+  BRAZO_PIVOTE_Z_LOCAL: 0.0216,
+  BRAZO_PIVOTE_X_LOCAL: 0.007,
 });
 
 export const LIMITES_ARTICULARES = Object.freeze({
@@ -158,7 +158,7 @@ export class TwinKinematics {
     this._garantizarDespeje();
   }
 
-  /** Integra cinemática diferencial de orugas y articulaciones en `dt` segundos. */
+  /** Integra cinemática de desplazamiento en plataforma, giro exclusivo de torreta y articulaciones. */
   step(dtSeconds) {
     const dt = clamp(Number(dtSeconds) || 0, 0, 0.08);
     if (!this._estado.encendido) {
@@ -166,34 +166,34 @@ export class TwinKinematics {
     }
 
     const velLineal = 0.085; // 8.5 cm/s a escala 1:64
-    const L = DIMENSIONES_1_64.SEPARACION_ORUGAS;
+    const velTorretaDeg = 75; // °/s exclusivo sobre pivote_torreta
     let vIzq = 0;
     let vDer = 0;
 
     switch (this._estado.comandoActivo) {
-      case 1: // Avanzar
+      case 1: // Avanzar (solo tren de rodaje rectilíneo)
         vIzq = velLineal;
         vDer = velLineal;
         break;
-      case 2: // Retroceder
+      case 2: // Retroceder (solo tren de rodaje rectilíneo)
         vIzq = -velLineal * 0.85;
         vDer = -velLineal * 0.85;
         break;
-      case 3: // Girar izquierda en sitio
-        vIzq = -velLineal * 0.65;
-        vDer = velLineal * 0.65;
+      case 3: // Girar izquierda (exclusivo pivote_torreta, tren de rodaje fijo)
+        this._estado.torretaDeg += velTorretaDeg * dt;
         break;
-      case 4: // Girar derecha en sitio
-        vIzq = velLineal * 0.65;
-        vDer = -velLineal * 0.65;
+      case 4: // Girar derecha (exclusivo pivote_torreta, tren de rodaje fijo)
+        this._estado.torretaDeg -= velTorretaDeg * dt;
         break;
-      case 7: // Diagonal derecha
-        vIzq = velLineal;
-        vDer = velLineal * 0.42;
+      case 7: // Diagonal derecha: avance rectilíneo + giro derecho de torreta
+        vIzq = velLineal * 0.75;
+        vDer = velLineal * 0.75;
+        this._estado.torretaDeg -= velTorretaDeg * 0.65 * dt;
         break;
-      case 8: // Diagonal izquierda
-        vIzq = velLineal * 0.42;
-        vDer = velLineal;
+      case 8: // Diagonal izquierda: avance rectilíneo + giro izquierdo de torreta
+        vIzq = velLineal * 0.75;
+        vDer = velLineal * 0.75;
+        this._estado.torretaDeg += velTorretaDeg * 0.65 * dt;
         break;
       case 5: // Alzar pala / brazo
         this._estado.brazoDeg += 34 * dt;
@@ -212,14 +212,16 @@ export class TwinKinematics {
         break;
     }
 
+    // El tren de rodaje nunca gira (rumboRad siempre 0); solo avanza/retrocede sobre Z
+    this._estado.rumboRad = 0;
     if (vIzq !== 0 || vDer !== 0) {
       const v = (vIzq + vDer) * 0.5;
-      const omega = (vIzq - vDer) / L; // positivo gira a la derecha (-Y), invertimos para convención Three.js (+Y CCW)
-      this._estado.rumboRad -= omega * dt;
-      this._estado.x += Math.sin(this._estado.rumboRad) * v * dt;
-      this._estado.z += Math.cos(this._estado.rumboRad) * v * dt;
-      this._estado.x = clamp(this._estado.x, -LIMITES_ARTICULARES.RADIO_PISO_LIMITE, LIMITES_ARTICULARES.RADIO_PISO_LIMITE);
-      this._estado.z = clamp(this._estado.z, -LIMITES_ARTICULARES.RADIO_PISO_LIMITE, LIMITES_ARTICULARES.RADIO_PISO_LIMITE);
+      this._estado.x = 0;
+      this._estado.z = clamp(
+        this._estado.z + v * dt,
+        -LIMITES_ARTICULARES.RADIO_PISO_LIMITE,
+        LIMITES_ARTICULARES.RADIO_PISO_LIMITE
+      );
       this._estado.desplazamientoOrugaIzq += vIzq * dt;
       this._estado.desplazamientoOrugaDer += vDer * dt;
     }
@@ -263,8 +265,8 @@ export class TwinKinematics {
   }
 
   /**
-   * Calcula la altura mínima en Y del pasador del cucharón y sus dientes (margen geométrico 0.022 m)
-   * y eleva suavemente el brazo si alguna combinación intentara bajar de `y = 0.002 m`.
+   * Calcula la altura mínima en Y de los 5 puntos críticos del cucharón rotado y las articulaciones
+   * para garantizar `y >= 0.002 m` en toda pose.
    */
   _calcularMinY() {
     const baseY = DIMENSIONES_1_64.TORRETA_BASE_Y + DIMENSIONES_1_64.BRAZO_PIVOTE_Y_LOCAL;
@@ -274,9 +276,26 @@ export class TwinKinematics {
 
     const yCodo = baseY + DIMENSIONES_1_64.BRAZO_LARGO * Math.sin(a1);
     const yMuneca = yCodo + DIMENSIONES_1_64.BALANCIN_LARGO * Math.sin(a2);
-    const yPunta = yMuneca + DIMENSIONES_1_64.CUCHARON_LARGO * Math.sin(a3);
-    const yFondoCucharon = Math.min(yMuneca, yPunta) - 0.011;
-    return Math.min(yCodo - 0.006, yMuneca - 0.007, yFondoCucharon);
+
+    const cos3 = Math.cos(a3);
+    const sin3 = Math.sin(a3);
+    const puntosCucharon = [
+      { z: 0.023, y: -0.0115 }, // Punta de dientes
+      { z: 0.0175, y: -0.013 }, // Borde de corte
+      { z: 0.004, y: -0.013 }, // Panza inferior
+      { z: -0.003, y: -0.009 }, // Espalda inferior
+      { z: 0.005, y: 0.007 }, // Oreja superior
+    ];
+
+    let minCucharon = Infinity;
+    for (const pt of puntosCucharon) {
+      const yWorld = yMuneca + pt.y * cos3 + pt.z * sin3;
+      if (yWorld < minCucharon) {
+        minCucharon = yWorld;
+      }
+    }
+
+    return Math.min(yCodo - 0.0055, yMuneca - 0.0055, minCucharon - 0.0005);
   }
 
   _garantizarDespeje() {

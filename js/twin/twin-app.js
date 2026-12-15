@@ -61,6 +61,10 @@ export class TwinStudioApp {
 
     this._kinematics = new TwinKinematics();
     this._scene = new TwinScene(this.$("twin-viewport"));
+    Object.defineProperty(window, "__TWIN_METRICS__", {
+      get: () => this._scene.getMetrics(),
+      configurable: true,
+    });
 
     this._sync = new TwinSync({
       api: this._api,
@@ -140,11 +144,15 @@ export class TwinStudioApp {
     this._setHardware(null);
     this._renderSession();
 
-    await Promise.all([this._pollHealth(), this._loadSessionVehicles(), this._refreshVoiceHealth()]);
-    window.setInterval(() => this._pollHealth(), APP_CONFIG.HEALTH_POLL_INTERVAL_MS);
-
+    const initialState = this._kinematics.getState();
+    this._scene.applyKinematics(initialState, 0);
+    this._scene.render();
+    this._renderTelemetry(initialState);
     this._startRenderLoop();
     this._log("ok", "Estudio Gemelo Digital 3D (1:64) listo en modo DEMO.");
+
+    await Promise.all([this._pollHealth(), this._loadSessionVehicles(), this._refreshVoiceHealth()]);
+    window.setInterval(() => this._pollHealth(), APP_CONFIG.HEALTH_POLL_INTERVAL_MS);
   }
 
   // ------------------------------------------------------------------ loop 3D
@@ -168,6 +176,22 @@ export class TwinStudioApp {
     this.$("tele-turret").textContent = `${Math.round(state.torretaDeg)}°`;
     this.$("tele-arm").textContent = `${Math.round(state.brazoDeg)}° / ${Math.round(state.balancinDeg)}°`;
     this.$("tele-clearance").textContent = `${(state.alturaMinCucharon * 1000).toFixed(1)} mm`;
+
+    const syncSlider = (sliderId, labelId, deg) => {
+      const slider = this.$(sliderId);
+      const rounded = Math.round(deg);
+      if (slider && document.activeElement !== slider && Number(slider.value) !== rounded) {
+        slider.value = String(rounded);
+      }
+      const label = this.$(labelId);
+      if (label) {
+        label.textContent = `${rounded}°`;
+      }
+    };
+    syncSlider("slider-turret", "val-turret", state.torretaDeg);
+    syncSlider("slider-boom", "val-boom", state.brazoDeg);
+    syncSlider("slider-stick", "val-stick", state.balancinDeg);
+    syncSlider("slider-bucket", "val-bucket", state.cucharonDeg);
   }
 
   // ------------------------------------------------------------------ enlaces y sesión
