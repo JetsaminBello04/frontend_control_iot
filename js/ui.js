@@ -542,68 +542,45 @@ export class UIRenderer {
     );
   }
 
-  renderGamepadDemos({ catalog = [], rutinas = [], canRunRoutines = false, activeKey = null, onRunFactory, onRunRoutine, onRunPreset }) {
+  renderGamepadDemos({ rutinas = [], canRunRoutines = false, activeKey = null, onRunRoutine }) {
     const grid = this.$("mando-demos-grid");
     if (!grid) {
       return;
     }
-    const nodes = [];
-    const hasCatalog = Array.isArray(catalog) && catalog.length > 0;
-    const factoryItem = this._findBase(catalog, 11);
-    const factoryUsable = !hasCatalog || UIRenderer.isUsable(factoryItem);
-
-    nodes.push(
-      this._buildDemoCard({
-        key: "factory-11",
-        kind: "factory",
-        name: "Demo Fábrica",
-        meta: "Código 11 · Demostración rápida",
-        active: activeKey === "factory-11",
-        disabled: !factoryUsable,
-        title: factoryUsable ? "Demo rápida de fábrica (código 11)" : "No disponible en el catálogo actual",
-        onClick: () => onRunFactory?.(),
-      })
-    );
-
-    for (const rutina of rutinas) {
+    const items = Array.isArray(rutinas) ? rutinas : [];
+    const nodes = items.map((rutina) => {
       const key = `routine-${rutina.id}`;
+      const isFactory = String(rutina.ambito || "").toUpperCase() === "FABRICA";
+      const scopeLabel = isFactory ? "Fábrica" : "Privada";
       const allowed = canRunRoutines && rutina.activo !== false;
       const stepsCount = rutina.pasos?.length || 0;
+      const stepsWord = stepsCount === 1 ? "paso" : "pasos";
       const totalSecs = rutina.duracion_total_ms ? `${(Number(rutina.duracion_total_ms) / 1000).toFixed(1)} s` : "";
-      nodes.push(
-        this._buildDemoCard({
-          key,
-          kind: "routine",
-          name: rutina.nombre,
-          meta: totalSecs ? `${stepsCount} pasos · ${totalSecs}` : `${stepsCount} pasos`,
-          active: activeKey === key,
-          disabled: !allowed,
-          title: allowed ? `Ejecutar rutina (${stepsCount} pasos)` : "No disponible para tu rol",
-          onClick: () => onRunRoutine?.(rutina),
-        })
+      const meta = totalSecs
+        ? `${scopeLabel} · ${stepsCount} ${stepsWord} · ${totalSecs}`
+        : `${scopeLabel} · ${stepsCount} ${stepsWord}`;
+      return this._buildDemoCard({
+        key,
+        kind: isFactory ? "factory" : "routine",
+        name: rutina.nombre,
+        meta,
+        active: activeKey === key,
+        disabled: !allowed,
+        title: allowed
+          ? `Ejecutar rutina ${scopeLabel.toLowerCase()} (${stepsCount} ${stepsWord})`
+          : "No disponible para tu rol",
+        onClick: () => onRunRoutine?.(rutina),
+      });
+    });
+
+    if (!nodes.length) {
+      grid.replaceChildren(
+        h("p", { class: "empty-note gamepad-demos-empty", text: "No hay rutinas disponibles para esta unidad." })
       );
+    } else {
+      grid.replaceChildren(...nodes);
     }
 
-    const presets = (catalog || []).filter((item) => item.duracion_ms);
-    for (const item of presets) {
-      const key = `preset-${item.id}`;
-      const usable = UIRenderer.isUsable(item);
-      const secs = (Number(item.duracion_ms) / 1000).toFixed(item.duracion_ms % 1000 === 0 ? 0 : 1);
-      nodes.push(
-        this._buildDemoCard({
-          key,
-          kind: "preset",
-          name: item.nombre,
-          meta: `Pulso ${secs} s · Código ${item.codigo_fisico}`,
-          active: activeKey === key,
-          disabled: !usable,
-          title: usable ? `${item.nombre} (${item.duracion_ms} ms)` : "Preset desactivado",
-          onClick: () => onRunPreset?.(item),
-        })
-      );
-    }
-
-    grid.replaceChildren(...nodes);
     const countBadge = this.$("mando-demos-count");
     if (countBadge) {
       countBadge.textContent = `${nodes.length} ${nodes.length === 1 ? "disponible" : "disponibles"}`;

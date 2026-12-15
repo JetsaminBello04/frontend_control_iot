@@ -443,7 +443,6 @@ export class OrchidIoTApp {
       const items = catRes?.items || [];
       this._controller.setCatalog(items);
       this._ui.renderGamepadCatalog(items, this._controller.getAuxState());
-      this._renderMandoDemos();
       this._joystick.setDisabled(false);
 
       if (estadoRes) {
@@ -515,28 +514,12 @@ export class OrchidIoTApp {
 
   _renderMandoDemos() {
     this._ui.renderGamepadDemos({
-      catalog: this._controller.getCatalog(),
       rutinas: this._rutinas,
       canRunRoutines: !this._api.isGuest(),
       activeKey: this._activeDemoKey,
-      onRunFactory: async () => {
-        this._setActiveDemo("factory-11", 7500);
-        const ack = await this._controller.triggerAux(11);
-        if (!ack) {
-          this._setActiveDemo(null);
-        }
-      },
       onRunRoutine: (rutina) => {
         if (this._selectedVehicleId) {
           this._executeRoutine(this._selectedVehicleId, rutina);
-        }
-      },
-      onRunPreset: async (item) => {
-        const key = `preset-${item.id}`;
-        this._setActiveDemo(key, Number(item.duracion_ms) || 1500);
-        const ack = await this._controller.runPreset(item.id);
-        if (!ack) {
-          this._setActiveDemo(null);
         }
       },
     });

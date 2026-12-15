@@ -25,7 +25,7 @@ Ambos mandos comparten carcasa glassmorphism, iconos **SVG vectoriales personali
   - Arriba / Abajo: `5` Alzar pala / `6` Bajar pala.
   - Izquierda / Derecha: `9` Luces / `10` Sonido (estado `ON/OFF`).
   - Secundarios: `13` Encender / `14` Apagar (doble confirmación en `3 s`).
-- **Deck integrado de Demos y Rutinas (solo en `index.html`):** tarjetas táctiles `.gamepad-demo-card` con medallón SVG por categoría para `11 · Demo Fábrica`, rutinas guardadas del vehículo (según permisos RBAC) y presets temporizados del catálogo. En `estudio-gemelo.html` el gamepad 3D se mantiene depurado sin selector de tiempo ni deck de demos.
+- **Deck integrado de Rutinas (solo en `index.html`):** tarjetas táctiles `.gamepad-demo-card` con medallón SVG exclusivo para las **rutinas de fábrica y privadas** de la unidad activa (según permisos RBAC). En `estudio-gemelo.html` el gamepad 3D se mantiene depurado sin selector de tiempo ni deck de rutinas.
 - **Teclado:** `W`/`A`/`S`/`D` o flechas direccionales para desplazamiento, `Q`/`E` para pala (`5`/`6`) y `Espacio`/`Escape` para `12 DETENER`.
 
 ---
