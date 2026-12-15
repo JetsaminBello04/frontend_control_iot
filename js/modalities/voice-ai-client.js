@@ -6,22 +6,112 @@ import { ApiError } from "../api-client.js";
  * Nunca ejecuta comandos automáticamente: entrega una propuesta para confirmación explícita.
  */
 export class VoiceAiClient {
+  static LOCAL_NAMES = Object.freeze({
+    1: "Avanzar",
+    2: "Retroceder",
+    3: "Girar izquierda",
+    4: "Girar derecha",
+    5: "Alzar pala",
+    6: "Bajar pala",
+    7: "Diagonal derecha",
+    8: "Diagonal izquierda",
+    9: "Luces",
+    10: "Sonido",
+    11: "Rutina fábrica",
+    12: "Detener",
+    13: "Encender",
+    14: "Apagar",
+  });
+
+  static OPPOSITE_CODES = Object.freeze({
+    1: 2,
+    2: 1,
+    3: 4,
+    4: 3,
+    5: 6,
+    6: 5,
+    7: 8,
+    8: 7,
+    13: 14,
+    14: 13,
+  });
+
+  static IMPLICIT_DARKNESS_RE =
+    /\b(no veo|no se ve|no hay luz|no alcanza a ver|sin luz|sin iluminacion|sin visibilidad|muy oscuro|demasiado oscuro|esta oscuro|oscuridad|poca luz|falta luz|necesito luz|alumbra\w*|ilumina\w*)\b/i;
+
+  static NEGATED_LIGHTS_RE =
+    /\b(?:no|nunca|jamas|deja de|evita|prohibido)\b[^,.]{0,20}\b(?:enciend\w*|prend\w*|activ\w*|pon\w*|us\w*|quier\w*)\b[^,.]{0,12}\b(?:luces|luz|faros|leds?)\b|\bsin\s+(?:luces|faros|leds?)\b|\b(?:nunca|jamas|prohibido)\s+(?:luces|luz|faros|leds?)\b/i;
+
   static LOCAL_RULES = Object.freeze([
-    { match: /(detener|alto|para|stop|frena|emergencia)/i, codigo: 12, nombre: "Detener" },
-    { match: /(avanza|adelante|frente)/i, codigo: 1, nombre: "Avanzar" },
-    { match: /(retrocede|atras|atrás|reversa)/i, codigo: 2, nombre: "Retroceder" },
-    { match: /(diagonal.*izquierda|izquierda.*diagonal)/i, codigo: 8, nombre: "Diagonal izquierda" },
-    { match: /(diagonal.*derecha|derecha.*diagonal)/i, codigo: 7, nombre: "Diagonal derecha" },
-    { match: /(izquierda)/i, codigo: 3, nombre: "Girar izquierda" },
-    { match: /(derecha)/i, codigo: 4, nombre: "Girar derecha" },
-    { match: /(sube|alza|levanta).*(pala|brazo)|alzar|subir/i, codigo: 5, nombre: "Alzar pala" },
-    { match: /(baja|desciende).*(pala|brazo)|bajar/i, codigo: 6, nombre: "Bajar pala" },
-    { match: /(luz|luces|faro)/i, codigo: 9, nombre: "Luces" },
-    { match: /(sonido|claxon|pito|bocina)/i, codigo: 10, nombre: "Sonido" },
-    { match: /(rutina|demo|excava)/i, codigo: 11, nombre: "Rutina fábrica" },
-    { match: /(enciende|encender|prender)/i, codigo: 13, nombre: "Encender" },
-    { match: /(apaga|apagar)/i, codigo: 14, nombre: "Apagar" },
+    { match: /\b(deten\w*|detente|alto|para\b(?!\s+(?:atras|adelante|arriba|abajo|(?:la\s+)?(?:izquierda|derecha))\b)|parar|stop|frena\w*|emergencia|quieto|chocar)\b/i, codigo: 12, nombre: "Detener" },
+    { match: /\bdiagonal\b.*\bizquierd\w*|\bizquierd\w*.*\bdiagonal\b/i, codigo: 8, nombre: "Diagonal izquierda" },
+    { match: /\bdiagonal\b.*\bderech\w*|\bderech\w*.*\bdiagonal\b/i, codigo: 7, nombre: "Diagonal derecha" },
+    { match: /\b(luces|luz|faros|leds?)\b/i, codigo: 9, nombre: "Luces" },
+    { match: /\b(sonido|claxon|pito|bocina|avisa\w*|alerta\w*|haz ruido)\b/i, codigo: 10, nombre: "Sonido" },
+    { match: /\b(rutina|demo|excava\w*)\b/i, codigo: 11, nombre: "Rutina fábrica" },
+    { match: /\b(alza\w*|sube\w*|subi\w*|eleva\w*|levanta\w*|recoge\w*)\b/i, codigo: 5, nombre: "Alzar pala" },
+    { match: /\b(baja\w*|desciend\w*|descender|suelta\w*|soltar|descarga\w*)\b/i, codigo: 6, nombre: "Bajar pala" },
+    { match: /\b(avanza\w*|adelante|frente)\b/i, codigo: 1, nombre: "Avanzar" },
+    { match: /\b(retroced\w*|atras|reversa)\b/i, codigo: 2, nombre: "Retroceder" },
+    { match: /\bizquierd\w*\b/i, codigo: 3, nombre: "Girar izquierda" },
+    { match: /\bderech\w*\b/i, codigo: 4, nombre: "Girar derecha" },
+    { match: /\b(enciend\w*|encender|prend\w*|arranca\w*)\b/i, codigo: 13, nombre: "Encender" },
+    { match: /\b(apag\w*|apagar)\b/i, codigo: 14, nombre: "Apagar" },
   ]);
+
+  static _normalizeText(text) {
+    return String(text || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .toLowerCase();
+  }
+
+  static _detectLocalRule(clause) {
+    if (!clause) {
+      return null;
+    }
+    if (VoiceAiClient.IMPLICIT_DARKNESS_RE.test(clause) && !VoiceAiClient.NEGATED_LIGHTS_RE.test(clause)) {
+      return { codigo: 9, nombre: VoiceAiClient.LOCAL_NAMES[9], implicit: true };
+    }
+    for (const rule of VoiceAiClient.LOCAL_RULES) {
+      if (rule.match.test(clause)) {
+        return { codigo: rule.codigo, nombre: rule.nombre, implicit: false };
+      }
+    }
+    return null;
+  }
+
+  static _extractSelfCorrection(normalized) {
+    const prefix = normalized.match(/^en\s+(?:vez|lugar)\s+de\s+.+?(?:,|;)\s*(.+)$/i);
+    if (prefix?.[1]?.trim()) {
+      return prefix[1].trim().replace(/^[,;\s]+|[,;\s]+$/g, "");
+    }
+    const mid = normalized.match(
+      /^.+?(?:,|;|\s)\s*(?:(?:perdon|espera|olvidalo|corrijo|digo)\b\s*,?|\bno\s*,|\bno\s+(?:mejor|espera|perdon)\b\s*,?)\s*(?:mejor\b\s*,?|mas bien\b\s*,?|espera\b\s*,?)?\s*(.+)$/i
+    );
+    if (mid?.[1]?.trim()) {
+      return mid[1].trim().replace(/^[,;\s]+|[,;\s]+$/g, "");
+    }
+    const neg = normalized.match(
+      /^(?:no|nunca|deja de|evita)\s+(.+?)(?:\s*(?:,|;)\s*(?:mejor|mas bien|solo|solamente|sino)?\s*|\s+\bsino\b\s*(?:mejor|mas bien)?\s*)(.+)$/i
+    );
+    if (neg?.[2]?.trim()) {
+      const negPart = neg[1].trim();
+      const repl = neg[2].trim().replace(/^[,;\s]+|[,;\s]+$/g, "");
+      const replRule = VoiceAiClient._detectLocalRule(repl);
+      if (!replRule) {
+        return null;
+      }
+      const hasExplicit = /\b(mejor|mas bien|solo|solamente|sino)\b/i.test(normalized);
+      const negRule = VoiceAiClient._detectLocalRule(negPart);
+      if (hasExplicit || negRule?.codigo !== replRule.codigo) {
+        return repl;
+      }
+    }
+    return null;
+  }
 
   constructor(api) {
     this._api = api;
@@ -143,18 +233,83 @@ export class VoiceAiClient {
   /** Intérprete determinista local para pruebas en DEMO o sin claves Gemini/Groq. */
   interpretLocalText(rawText) {
     const text = String(rawText || "").trim();
+    const reject = (explicacion) => ({
+      valido: false,
+      transcripcion: text,
+      codigo_fisico: null,
+      nombre_comando: null,
+      duracion_ms: null,
+      confianza: 0,
+      proveedor: "LOCAL_DEMO",
+      latencia_ms: null,
+      explicacion,
+    });
+
     if (!text) {
-      return {
-        valido: false,
-        transcripcion: "",
-        codigo_fisico: 12,
-        nombre_comando: "Detener",
-        duracion_ms: null,
-        confianza: 0,
-        proveedor: "LOCAL_DEMO",
-        latencia_ms: null,
-        explicacion: "No se proporcionó instrucción.",
-      };
+      return reject("No se proporcionó instrucción.");
+    }
+
+    const normalized = VoiceAiClient._normalizeText(text);
+    const corrected = VoiceAiClient._extractSelfCorrection(normalized);
+    const negationRe = /\b(no|nunca|jamas|tampoco|evita|prohibido|sin|nada de|deja de)\b/i;
+    const evalText = corrected && !negationRe.test(corrected) ? corrected : normalized;
+
+    if (negationRe.test(evalText)) {
+      const implicitDark =
+        VoiceAiClient.IMPLICIT_DARKNESS_RE.test(evalText) &&
+        !VoiceAiClient.NEGATED_LIGHTS_RE.test(evalText);
+      if (!implicitDark) {
+        return reject("Instrucción rechazada por contener negación o prohibición.");
+      }
+    }
+
+    if (
+      text.includes("?") ||
+      text.includes("¿") ||
+      /^(puedes|podrias|sabes|que hace|que haces|como |cual |hola\b)/i.test(evalText)
+    ) {
+      return reject("Se detectó pregunta o frase conversacional; indica una orden directa.");
+    }
+
+    if (/\b(un poco|poquito|muevete|haz algo|hazte a un lado|como quieras|cualquier cosa|mas o menos)\b/i.test(evalText)) {
+      return reject("Instrucción imprecisa; especifica una acción exacta del catálogo.");
+    }
+
+    const disjParts = evalText.split(/\s+\b(?:o|u)\b\s+/i).map((p) => p.trim()).filter(Boolean);
+    if (disjParts.length >= 2) {
+      const hits = disjParts.filter((p) => VoiceAiClient._detectLocalRule(p) !== null).length;
+      if (hits >= 2) {
+        return reject("Instrucción rechazada por disyunción ('o'); elige solo una acción.");
+      }
+    }
+
+    const clauses = evalText
+      .split(/\s+\by\b\s+|\s+\be\b\s+|,|;|\bal mismo tiempo\b|\ba la vez\b/i)
+      .map((p) => p.trim())
+      .filter(Boolean);
+    if (clauses.length >= 2) {
+      const codes = clauses
+        .map((c) => VoiceAiClient._detectLocalRule(c)?.codigo)
+        .filter((c) => typeof c === "number");
+      for (let i = 0; i < codes.length; i += 1) {
+        const opp = VoiceAiClient.OPPOSITE_CODES[codes[i]];
+        if (opp && codes.slice(i + 1).includes(opp)) {
+          return reject("Instrucción contradictoria: no se pueden ejecutar acciones opuestas al mismo tiempo.");
+        }
+      }
+      if (codes.length >= 2) {
+        return reject("Se detectaron múltiples órdenes en una sola frase; solicita una a la vez.");
+      }
+    }
+
+    if (/\b(gira|girar|dobla|doblar|vuelta|rota|rotar)\b/i.test(evalText) && !/\b(derech\w*|izquierd\w*)\b/i.test(evalText)) {
+      return reject("Falta especificar sentido de giro (izquierda o derecha).");
+    }
+    if (/\bdiagonal\b/i.test(evalText) && !/\b(derech\w*|izquierd\w*)\b/i.test(evalText)) {
+      return reject("Falta especificar dirección de diagonal (izquierda o derecha).");
+    }
+    if (/\b(pala|brazo|carga)\b/i.test(evalText) && !/\b(alza\w*|sube\w*|subi\w*|eleva\w*|levanta\w*|baja\w*|desciend\w*|suelta\w*)\b/i.test(evalText)) {
+      return reject("Falta especificar si deseas alzar o bajar el brazo/pala.");
     }
 
     const secMatch = text.match(/(\d+(?:[.,]\d+)?)\s*(s|seg|segundos?)/i);
@@ -166,33 +321,56 @@ export class VoiceAiClient {
       duracionMs = Math.max(100, Math.min(10000, Math.round(Number(secMatch[1].replace(",", ".")) * 1000)));
     }
 
-    for (const rule of VoiceAiClient.LOCAL_RULES) {
-      if (rule.match.test(text)) {
-        return {
-          valido: true,
-          transcripcion: text,
-          codigo_fisico: rule.codigo,
-          nombre_comando: rule.nombre,
-          duracion_ms: rule.codigo === 12 ? null : duracionMs,
-          confianza: 0.92,
-          proveedor: "LOCAL_DEMO",
-          latencia_ms: null,
-          explicacion: `Coincidencia local para «${rule.nombre}».`,
-        };
+    const oppositeMarker =
+      /\b(lo contrario|contrario a|contrario de|lo opuesto|opuesto a|opuesto de|al reves|inverso|sentido contrario|direccion contraria|sentido opuesto)\b/i.test(
+        evalText
+      );
+    if (oppositeMarker) {
+      if (/\b(deten\w*|detente|alto|parar|stop|frena\w*|luces|luz|faros|sonido|claxon|bocina|pita\w*|rutina|demo)\b/i.test(evalText)) {
+        return reject("La acción mencionada no posee un opuesto único en el catálogo.");
       }
+      const baseRule = VoiceAiClient._detectLocalRule(evalText);
+      if (!baseRule) {
+        return reject("Falta especificar la acción base a la cual aplicar lo contrario.");
+      }
+      const oppCode = VoiceAiClient.OPPOSITE_CODES[baseRule.codigo];
+      if (!oppCode) {
+        return reject("La acción mencionada no posee un opuesto único en el catálogo.");
+      }
+      const oppName = VoiceAiClient.LOCAL_NAMES[oppCode];
+      return {
+        valido: true,
+        transcripcion: text,
+        codigo_fisico: oppCode,
+        nombre_comando: oppName,
+        duracion_ms: oppCode === 12 ? null : duracionMs,
+        confianza: 0.9,
+        proveedor: "LOCAL_DEMO",
+        latencia_ms: null,
+        explicacion: `Opuesto resuelto localmente para «${baseRule.nombre}» → ${oppName}.`,
+      };
     }
 
-    return {
-      valido: true,
-      transcripcion: text,
-      codigo_fisico: 12,
-      nombre_comando: "Detener",
-      duracion_ms: null,
-      confianza: 0.4,
-      proveedor: "LOCAL_DEMO",
-      latencia_ms: null,
-      explicacion: "No se reconoció un movimiento específico; se sugiere DETENER por seguridad.",
-    };
+    const matched = VoiceAiClient._detectLocalRule(evalText);
+    if (matched) {
+      return {
+        valido: true,
+        transcripcion: text,
+        codigo_fisico: matched.codigo,
+        nombre_comando: matched.nombre,
+        duracion_ms: matched.codigo === 12 ? null : duracionMs,
+        confianza: corrected ? 0.9 : matched.implicit ? 0.88 : 0.92,
+        proveedor: "LOCAL_DEMO",
+        latencia_ms: null,
+        explicacion: corrected
+          ? `Autocorrección local aplicada → «${matched.nombre}».`
+          : matched.implicit
+          ? `Intención contextual local → «${matched.nombre}».`
+          : `Coincidencia local para «${matched.nombre}».`,
+      };
+    }
+
+    return reject("No se reconoció un comando inequívoco del catálogo.");
   }
 
   async interpret({ audioBlob = null, texto = "", vehiculoId = null, isDemo = true, proveedor = null }) {
