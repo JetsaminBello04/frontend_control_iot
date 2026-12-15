@@ -253,6 +253,15 @@ export class ApiClient {
     return this._get("/health", { auth: false, timeoutMs: 12000 });
   }
 
+  // ------------------------------------------------------------------ voz IA
+  vozSalud() {
+    return this._get("/voz/salud", { auth: false, timeoutMs: 12000 });
+  }
+
+  vozInterpretar(form) {
+    return this._fetch("POST", "/voz/interpretar", { form, auth: true, timeoutMs: 25000 });
+  }
+
   providers() {
     return this._get("/auth/providers", { auth: false });
   }

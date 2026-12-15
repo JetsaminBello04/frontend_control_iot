@@ -1,9 +1,9 @@
-import { APP_CONFIG } from "../config.js";
+import { ApiError } from "../api-client.js";
 
 /**
  * Cliente de Voz IA (`/api/voz/salud` y `/api/voz/interpretar`) con respaldo local para modo DEMO
  * o cuando el servidor no tiene claves Gemini/Groq configuradas.
- * Nunca ejecuta comandos automáticamente en modo REAL: entrega una propuesta para confirmación explícita.
+ * Nunca ejecuta comandos automáticamente: entrega una propuesta para confirmación explícita.
  */
 export class VoiceAiClient {
   static LOCAL_RULES = Object.freeze([
@@ -25,37 +25,116 @@ export class VoiceAiClient {
 
   constructor(api) {
     this._api = api;
-    this._health = { disponible: false, proveedores: [] };
+    this._health = {
+      estado: "unknown", // "ok" | "unconfigured" | "error" | "unknown"
+      disponible: false,
+      proveedores: [],
+      proveedorActivo: null,
+      modeloActivo: null,
+      limits: null,
+      detalle: "Verificando servicio de Voz IA...",
+      errorStatus: null,
+    };
   }
 
   getHealth() {
     return this._health;
   }
 
+  static _parseProviders(data) {
+    if (data?.providers && typeof data.providers === "object") {
+      const activos = [];
+      for (const [rawId, info] of Object.entries(data.providers)) {
+        if (!info || info.configured !== true) {
+          continue;
+        }
+        const id = String(rawId).trim().toLowerCase();
+        if (id === "gemini") {
+          activos.push({
+            id,
+            nombre: "Gemini",
+            modelo: info.model || null,
+          });
+        } else if (id === "groq") {
+          activos.push({
+            id,
+            nombre: "Groq",
+            modelo: info.chat_model || info.model || null,
+            sttModelo: info.stt_model || null,
+          });
+        } else {
+          activos.push({
+            id,
+            nombre: id.charAt(0).toUpperCase() + id.slice(1),
+            modelo: info.model || info.chat_model || null,
+          });
+        }
+      }
+      return activos;
+    }
+
+    const legacyList = Array.isArray(data?.proveedores_activos)
+      ? data.proveedores_activos
+      : Array.isArray(data?.proveedores)
+      ? data.proveedores
+      : [];
+    if (!data?.disponible && legacyList.length === 0) {
+      return [];
+    }
+    return legacyList.map((item) => {
+      const id = String(item).trim().toLowerCase();
+      return {
+        id,
+        nombre: id.charAt(0).toUpperCase() + id.slice(1),
+        modelo: null,
+      };
+    });
+  }
+
   async checkHealth() {
     try {
-      const response = await fetch(`${APP_CONFIG.API_BASE_URL}/voz/salud`, {
-        headers: { Accept: "application/json" },
-      });
-      if (!response.ok) {
-        throw new Error(`HTTP ${response.status}`);
+      const data = await this._api.vozSalud();
+      const activos = VoiceAiClient._parseProviders(data);
+      if (activos.length > 0) {
+        const resumen = activos
+          .map((p) => (p.modelo ? `${p.nombre} (${p.modelo})` : p.nombre))
+          .join(" · ");
+        this._health = {
+          estado: "ok",
+          disponible: true,
+          proveedores: activos,
+          proveedorActivo: activos[0].id,
+          modeloActivo: activos[0].modelo || null,
+          limits: data?.limits || null,
+          detalle: `Voz IA activa · ${resumen}`,
+          errorStatus: null,
+        };
+      } else {
+        this._health = {
+          estado: "unconfigured",
+          disponible: false,
+          proveedores: [],
+          proveedorActivo: null,
+          modeloActivo: null,
+          limits: data?.limits || null,
+          detalle: "Voz IA sin claves en servidor (usa texto o DEMO)",
+          errorStatus: null,
+        };
       }
-      const data = await response.json();
-      this._health = {
-        disponible: Boolean(data.disponible),
-        proveedores: Array.isArray(data.proveedores_activos)
-          ? data.proveedores_activos
-          : Array.isArray(data.proveedores)
-          ? data.proveedores
-          : [],
-        detalle: data.detalle || (data.disponible ? "Voz IA lista" : "Sin proveedor IA configurado"),
-      };
       return this._health;
-    } catch {
+    } catch (error) {
+      const status = Number(error?.status || 0);
       this._health = {
+        estado: "error",
         disponible: false,
         proveedores: [],
-        detalle: "Servicio de Voz IA no disponible (respaldo local activo en DEMO)",
+        proveedorActivo: null,
+        modeloActivo: null,
+        limits: null,
+        detalle: status
+          ? `Error al verificar Voz IA (HTTP ${status})`
+          : "Sin conexión con servicio de Voz IA",
+        errorStatus: status,
       };
       return this._health;
     }
@@ -66,12 +145,14 @@ export class VoiceAiClient {
     const text = String(rawText || "").trim();
     if (!text) {
       return {
+        valido: false,
         transcripcion: "",
         codigo_fisico: 12,
         nombre_comando: "Detener",
         duracion_ms: null,
         confianza: 0,
         proveedor: "LOCAL_DEMO",
+        latencia_ms: null,
         explicacion: "No se proporcionó instrucción.",
       };
     }
@@ -88,80 +169,109 @@ export class VoiceAiClient {
     for (const rule of VoiceAiClient.LOCAL_RULES) {
       if (rule.match.test(text)) {
         return {
+          valido: true,
           transcripcion: text,
           codigo_fisico: rule.codigo,
           nombre_comando: rule.nombre,
           duracion_ms: rule.codigo === 12 ? null : duracionMs,
           confianza: 0.92,
           proveedor: "LOCAL_DEMO",
+          latencia_ms: null,
           explicacion: `Coincidencia local para «${rule.nombre}».`,
         };
       }
     }
 
     return {
+      valido: true,
       transcripcion: text,
       codigo_fisico: 12,
       nombre_comando: "Detener",
       duracion_ms: null,
       confianza: 0.4,
       proveedor: "LOCAL_DEMO",
+      latencia_ms: null,
       explicacion: "No se reconoció un movimiento específico; se sugiere DETENER por seguridad.",
     };
   }
 
-  async interpret({ audioBlob = null, texto = "", vehiculoId = null, isDemo = true }) {
-    if (isDemo || !this._health.disponible || !this._api.isAuthenticated()) {
-      if (texto.trim()) {
-        return this.interpretLocalText(texto);
+  async interpret({ audioBlob = null, texto = "", vehiculoId = null, isDemo = true, proveedor = null }) {
+    if (this._health.estado === "unknown") {
+      await this.checkHealth();
+    }
+
+    const cleanText = String(texto || "").trim();
+    const canCallBackend =
+      this._api.isAuthenticated() &&
+      this._health.disponible &&
+      Boolean(vehiculoId || !isDemo);
+
+    if (!canCallBackend) {
+      if (!isDemo && this._health.estado === "error") {
+        throw new ApiError(
+          this._health.detalle || "Error de conexión con Voz IA.",
+          this._health.errorStatus || 0,
+          "VOICE_HEALTH_ERROR"
+        );
+      }
+      if (!isDemo && !this._api.isAuthenticated()) {
+        throw new ApiError("Inicia sesión para usar Voz IA en modo REAL.", 401, "AUTH_REQUIRED");
+      }
+      if (cleanText) {
+        return this.interpretLocalText(cleanText);
       }
       if (audioBlob) {
+        const motivo = !this._api.isAuthenticated()
+          ? "Inicia sesión para transcribir audio con Voz IA o usa texto en DEMO."
+          : "Sin proveedor Gemini/Groq activo en backend: escribe tu orden abajo o configura GEMINI_API_KEY / GROQ_API_KEY.";
         return {
-          transcripcion: "(Audio grabado localmente; activa API Voz IA o usa texto en DEMO)",
-          codigo_fisico: 12,
-          nombre_comando: "Detener",
+          valido: false,
+          transcripcion: "(Audio grabado localmente; requiere sesión y proveedor IA activo)",
+          codigo_fisico: null,
+          nombre_comando: null,
           duracion_ms: null,
-          confianza: 0.5,
+          confianza: 0,
           proveedor: "LOCAL_DEMO",
-          explicacion: "Sin proveedor Gemini/Groq activo en backend: escribe tu orden abajo o configura GEMINI_API_KEY / GROQ_API_KEY.",
+          latencia_ms: null,
+          explicacion: motivo,
         };
       }
       return this.interpretLocalText("");
     }
 
+    const selectedProvider = proveedor || this._health.proveedorActivo || "gemini";
     const form = new FormData();
+    form.append("proveedor", selectedProvider);
     if (vehiculoId) {
       form.append("vehiculo_id", String(vehiculoId));
     }
     if (audioBlob) {
       form.append("audio", audioBlob, "comando.webm");
     }
-    if (texto.trim()) {
-      form.append("texto", texto.trim());
+    if (cleanText) {
+      form.append("texto_respaldo", cleanText);
     }
 
-    const headers = { Accept: "application/json" };
-    if (this._api.getToken()) {
-      headers.Authorization = `Bearer ${this._api.getToken()}`;
-    }
+    const data = await this._api.vozInterpretar(form);
+    const valido = data?.valido !== false && data?.codigo !== null && data?.codigo !== undefined;
+    const codigoFisico = valido ? Number(data.codigo_fisico ?? data.codigo) : null;
+    const providerLabel = String(data?.proveedor || selectedProvider || "VOZ_IA").toUpperCase();
+    const latenciaMs = typeof data?.latencia_ms === "number" ? data.latencia_ms : null;
 
-    const response = await fetch(`${APP_CONFIG.API_BASE_URL}/voz/interpretar`, {
-      method: "POST",
-      headers,
-      body: form,
-    });
-    const data = await response.json().catch(() => null);
-    if (!response.ok) {
-      throw new Error(data?.detail || `Error Voz IA HTTP ${response.status}`);
-    }
     return {
-      transcripcion: data.transcripcion || texto || "(Audio interpretado)",
-      codigo_fisico: Number(data.codigo_fisico ?? data.codigo ?? 12),
-      nombre_comando: data.nombre_comando || data.comando_nombre || `Código ${data.codigo_fisico ?? 12}`,
-      duracion_ms: data.duracion_ms || null,
-      confianza: Number(data.confianza ?? 0.85),
-      proveedor: data.proveedor || "VOZ_IA",
-      explicacion: data.explicacion || data.motivo || "Interpretación lista para confirmar.",
+      valido,
+      transcripcion: data?.transcripcion || cleanText || "(Audio interpretado)",
+      codigo_fisico: codigoFisico,
+      nombre_comando: valido
+        ? data?.nombre_comando || data?.comando_nombre || `Código ${codigoFisico}`
+        : null,
+      duracion_ms: data?.duracion_ms || null,
+      confianza: valido ? Number(data?.confianza ?? 1) : 0,
+      proveedor: providerLabel,
+      latencia_ms: latenciaMs,
+      explicacion: valido
+        ? data?.explicacion || "Propuesta validada por Voz IA. Confirma para ejecutar."
+        : data?.motivo_rechazo || data?.explicacion || "Orden rechazada por el validador de seguridad.",
     };
   }
 }
