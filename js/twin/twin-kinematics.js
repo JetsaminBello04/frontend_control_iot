@@ -74,6 +74,7 @@ export class TwinKinematics {
       sonido: false,
       rutinaFase: 0,
       rutinaActiva: false,
+      palaFase: 0,
       alturaMinCucharon: 0.02,
     };
     this._garantizarDespeje();
@@ -140,6 +141,7 @@ export class TwinKinematics {
         LIMITES_ARTICULARES.BRAZO_MIN_DEG,
         LIMITES_ARTICULARES.BRAZO_MAX_DEG
       );
+      this._estado.palaFase = Math.asin(clamp((this._estado.brazoDeg - 32) / 20, -1, 1));
     }
     if (balancinDeg !== undefined) {
       this._estado.balancinDeg = clamp(
@@ -167,15 +169,16 @@ export class TwinKinematics {
 
     const velLineal = 0.085; // 8.5 cm/s a escala 1:64
     const velTorretaDeg = 75; // °/s exclusivo sobre pivote_torreta
+    const velGiroChasisRad = 1.35; // rad/s giro completo sobre su propio eje (cabina + orugas)
     let vIzq = 0;
     let vDer = 0;
 
     switch (this._estado.comandoActivo) {
-      case 1: // Avanzar (solo tren de rodaje rectilíneo)
+      case 1: // Avanzar en el rumbo actual del tren de rodaje
         vIzq = velLineal;
         vDer = velLineal;
         break;
-      case 2: // Retroceder (solo tren de rodaje rectilíneo)
+      case 2: // Retroceder en el rumbo actual del tren de rodaje
         vIzq = -velLineal * 0.85;
         vDer = -velLineal * 0.85;
         break;
@@ -185,26 +188,32 @@ export class TwinKinematics {
       case 4: // Girar derecha (exclusivo pivote_torreta, tren de rodaje fijo)
         this._estado.torretaDeg -= velTorretaDeg * dt;
         break;
-      case 7: // Diagonal derecha: avance rectilíneo + giro derecho de torreta
-        vIzq = velLineal * 0.75;
-        vDer = velLineal * 0.75;
-        this._estado.torretaDeg -= velTorretaDeg * 0.65 * dt;
+      case 7: // Diagonal derecha: giro completo sobre su propio eje (cabina + orugas, sentido horario)
+        this._estado.rumboRad -= velGiroChasisRad * dt;
+        this._estado.desplazamientoOrugaIzq += 0.048 * dt;
+        this._estado.desplazamientoOrugaDer -= 0.048 * dt;
         break;
-      case 8: // Diagonal izquierda: avance rectilíneo + giro izquierdo de torreta
-        vIzq = velLineal * 0.75;
-        vDer = velLineal * 0.75;
-        this._estado.torretaDeg += velTorretaDeg * 0.65 * dt;
+      case 8: // Diagonal izquierda: giro completo sobre su propio eje (cabina + orugas, sentido antihorario)
+        this._estado.rumboRad += velGiroChasisRad * dt;
+        this._estado.desplazamientoOrugaIzq -= 0.048 * dt;
+        this._estado.desplazamientoOrugaDer += 0.048 * dt;
         break;
-      case 5: // Alzar pala / brazo
-        this._estado.brazoDeg += 34 * dt;
-        this._estado.balancinDeg += 20 * dt;
-        this._estado.cucharonDeg += 24 * dt;
+      case 5: { // Alzar pala: movimiento cíclico continuo arriba ↔ abajo
+        this._estado.palaFase += 2.6 * dt;
+        const s = Math.sin(this._estado.palaFase);
+        this._estado.brazoDeg = 32 + 20 * s;
+        this._estado.balancinDeg = -68 + 22 * s;
+        this._estado.cucharonDeg = -24 + 28 * s;
         break;
-      case 6: // Bajar pala / brazo
-        this._estado.brazoDeg -= 34 * dt;
-        this._estado.balancinDeg -= 18 * dt;
-        this._estado.cucharonDeg -= 20 * dt;
+      }
+      case 6: { // Bajar pala: movimiento cíclico continuo abajo ↔ arriba
+        this._estado.palaFase -= 2.6 * dt;
+        const s = Math.sin(this._estado.palaFase);
+        this._estado.brazoDeg = 32 + 20 * s;
+        this._estado.balancinDeg = -68 + 22 * s;
+        this._estado.cucharonDeg = -24 + 28 * s;
         break;
+      }
       case 11: // Rutina de fábrica (excavación demostrativa)
         this._stepRutinaFabrica(dt);
         break;
@@ -212,13 +221,15 @@ export class TwinKinematics {
         break;
     }
 
-    // El tren de rodaje nunca gira (rumboRad siempre 0); solo avanza/retrocede sobre Z
-    this._estado.rumboRad = 0;
     if (vIzq !== 0 || vDer !== 0) {
       const v = (vIzq + vDer) * 0.5;
-      this._estado.x = 0;
+      this._estado.x = clamp(
+        this._estado.x + Math.sin(this._estado.rumboRad) * v * dt,
+        -LIMITES_ARTICULARES.RADIO_PISO_LIMITE,
+        LIMITES_ARTICULARES.RADIO_PISO_LIMITE
+      );
       this._estado.z = clamp(
-        this._estado.z + v * dt,
+        this._estado.z + Math.cos(this._estado.rumboRad) * v * dt,
         -LIMITES_ARTICULARES.RADIO_PISO_LIMITE,
         LIMITES_ARTICULARES.RADIO_PISO_LIMITE
       );
@@ -295,7 +306,7 @@ export class TwinKinematics {
       }
     }
 
-    return Math.min(yCodo - 0.0055, yMuneca - 0.0055, minCucharon - 0.0005);
+    return Math.min(yCodo - 0.006, yMuneca - 0.006, minCucharon - 0.0012);
   }
 
   _garantizarDespeje() {

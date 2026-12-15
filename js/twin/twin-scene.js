@@ -1049,9 +1049,9 @@ export class TwinScene {
   applyKinematics(state, dt = 0.016) {
     const D2R = Math.PI / 180;
 
-    // 1. La raíz se traslada únicamente sobre la plataforma sin rotar el tren de rodaje
+    // 1. La raíz se posiciona y rota únicamente en bloque cuando el comando es diagonal (7/8)
     this._raizVehiculo.position.set(state.x, 0, state.z);
-    this._raizVehiculo.rotation.y = 0;
+    this._raizVehiculo.rotation.y = state.rumboRad;
     this._trenRodaje.rotation.y = 0;
 
     // 2. Únicamente `pivote_torreta` gira en Y (-150° a +150°)
@@ -1192,9 +1192,14 @@ export class TwinScene {
       },
       rotaciones: {
         excavadoraRaizRotationY: Number(this._raizVehiculo.rotation.y.toFixed(6)),
+        excavadoraRaizDeg: Number(((this._raizVehiculo.rotation.y * 180) / Math.PI).toFixed(2)),
         trenRodajeRotationY: Number(this._trenRodaje.rotation.y.toFixed(6)),
         pivoteTorretaRotationY: Number(this._pivoteTorreta.rotation.y.toFixed(6)),
         pivoteTorretaDeg: Number(((this._pivoteTorreta.rotation.y * 180) / Math.PI).toFixed(2)),
+      },
+      posicion: {
+        x: Number(this._raizVehiculo.position.x.toFixed(4)),
+        z: Number(this._raizVehiculo.position.z.toFixed(4)),
       },
       despejeOk: structuralTotal.minY >= 0.00199,
     };
