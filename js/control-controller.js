@@ -20,12 +20,9 @@ export class ControlController {
     this._lastSentAt = 0;
     this._auxState = new Map();
     this._powerOffArmedAt = 0;
-    this._timedDurationMs = null;
-    this._timedClearHandle = null;
   }
 
   setVehiculo(vehiculoId) {
-    this._clearTimedFeedback();
     this._vehiculoId = vehiculoId ? Number(vehiculoId) : null;
     this._activeDirection = null;
     this._auxState.clear();
@@ -58,40 +55,6 @@ export class ControlController {
 
   getActiveDirection() {
     return this._activeDirection;
-  }
-
-  setTimedDuration(durationMs) {
-    const num = Number(durationMs);
-    this._timedDurationMs = num > 0 ? Math.max(100, Math.min(10000, num)) : null;
-    this._clearTimedFeedback();
-    this._hooks.onTimedChange?.({ durationMs: this._timedDurationMs, running: false });
-  }
-
-  getTimedDuration() {
-    return this._timedDurationMs;
-  }
-
-  _clearTimedFeedback() {
-    if (this._timedClearHandle !== null) {
-      window.clearTimeout(this._timedClearHandle);
-      this._timedClearHandle = null;
-    }
-    this._hooks.onTimedChange?.({ durationMs: this._timedDurationMs, running: false });
-  }
-
-  _startTimedFeedback(code, durationMs) {
-    if (this._timedClearHandle !== null) {
-      window.clearTimeout(this._timedClearHandle);
-    }
-    this._hooks.onTimedChange?.({ durationMs, running: true, code });
-    this._timedClearHandle = window.setTimeout(() => {
-      this._timedClearHandle = null;
-      if (this._activeDirection === code) {
-        this._activeDirection = null;
-        this._hooks.onDirection?.(null);
-      }
-      this._hooks.onTimedChange?.({ durationMs: this._timedDurationMs, running: false });
-    }, durationMs);
   }
 
   _findBase(code) {
@@ -140,17 +103,6 @@ export class ControlController {
   }
 
   async pressDirection(code) {
-    if (this._timedDurationMs !== null) {
-      if (!this._vehiculoId) {
-        this._hooks.onLog?.("warn", "Selecciona una unidad antes de enviar órdenes.");
-        return;
-      }
-      this._activeDirection = code;
-      this._hooks.onDirection?.(code);
-      this._startTimedFeedback(code, this._timedDurationMs);
-      await this._dispatch({ codigo: code, duracionMs: this._timedDurationMs });
-      return;
-    }
     if (this._activeDirection === code) {
       return;
     }
@@ -163,9 +115,6 @@ export class ControlController {
   }
 
   async releaseDirection() {
-    if (this._timedDurationMs !== null) {
-      return;
-    }
     if (this._activeDirection === null) {
       return;
     }
@@ -175,7 +124,6 @@ export class ControlController {
   }
 
   async emergencyStop() {
-    this._clearTimedFeedback();
     this._activeDirection = null;
     this._hooks.onDirection?.(null);
     return this._dispatch({ codigo: this._cfg.STOP_CODE });
@@ -199,10 +147,7 @@ export class ControlController {
     if (this._cfg.TOGGLE_CODES.includes(code)) {
       this._auxState.set(code, !this._auxState.get(code));
     }
-    const ack = await this._dispatch({
-      codigo: code,
-      duracionMs: this._timedDurationMs && !this._cfg.TOGGLE_CODES.includes(code) && code !== 13 && code !== 14 ? this._timedDurationMs : null,
-    });
+    const ack = await this._dispatch({ codigo: code });
     this._hooks.onAuxChange?.(this._auxState);
     return ack;
   }

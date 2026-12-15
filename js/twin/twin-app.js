@@ -56,14 +56,9 @@ export class TwinStudioApp {
     this._query = SessionBridge.parseQuery();
     this._selectedVehicleId = this._query.vehiculo || this._bridge.getSelectedVehicleId();
     this._vehicles = [];
-    this._rutinas = [];
     this._activeKey = null;
     this._pendingVoiceProposal = null;
     this._lastFrameTime = performance.now();
-    this._timedDurationMs = null;
-    this._timedUiTimer = null;
-    this._activeDemoKey = null;
-    this._demoClearTimer = null;
     this._powerOffArmedAt = 0;
     this._auxState = new Map([
       [9, false],
@@ -127,7 +122,6 @@ export class TwinStudioApp {
       deactivate: () => {
         this._joystick?.reset();
         this._activeKey = null;
-        this._clearTimedUi();
       },
     });
     this._modalities.register("cv", {
@@ -167,8 +161,7 @@ export class TwinStudioApp {
     this._scene.applyKinematics(initialState, 0);
     this._scene.render();
     this._renderTelemetry(initialState);
-    this._setTimedDuration(0);
-    this._renderTwinDemos();
+    this._renderModalityTabs("manual");
     this._startRenderLoop();
     this._log("ok", "Estudio Gemelo Digital 3D (1:64) listo en modo DEMO.");
 
@@ -218,9 +211,6 @@ export class TwinStudioApp {
       this._auxState.set(9, Boolean(state.luces));
       this._auxState.set(10, Boolean(state.sonido));
       this._syncAuxUi(state.comandoActivo);
-      if (this._activeDemoKey === "factory-11" && !state.rutinaActiva && state.comandoActivo === APP_CONFIG.STOP_CODE) {
-        this._setActiveDemo(null);
-      }
     }
   }
 
@@ -326,67 +316,9 @@ export class TwinStudioApp {
       this._sync.setVehiculo(this._selectedVehicleId);
       const current = this._vehicles.find((u) => Number(u.id) === Number(this._selectedVehicleId));
       this._setHardware(current ? Boolean(current.hw_en_linea) : null);
-      await this._loadTwinRoutines();
     } catch {
       select.replaceChildren(h("option", { value: "", text: "Simulador local 1:64" }));
     }
-  }
-
-  async _loadTwinRoutines() {
-    if (!this._api.isAuthenticated() || !this._selectedVehicleId) {
-      this._rutinas = [];
-      this._renderTwinDemos();
-      return;
-    }
-    try {
-      const res = await this._api.rutinas(this._selectedVehicleId);
-      this._rutinas = res?.items || [];
-    } catch {
-      this._rutinas = [];
-    }
-    this._renderTwinDemos();
-  }
-
-  _setTimedDuration(ms) {
-    const num = Number(ms);
-    this._timedDurationMs = num > 0 ? Math.max(100, Math.min(10000, num)) : null;
-    this._clearTimedUi();
-  }
-
-  _clearTimedUi() {
-    if (this._timedUiTimer !== null) {
-      window.clearTimeout(this._timedUiTimer);
-      this._timedUiTimer = null;
-    }
-    const selectedMs = this._timedDurationMs || 0;
-    for (const btn of document.querySelectorAll("#twin-gamepad [data-duration-ms]")) {
-      const active = Number(btn.dataset.durationMs) === selectedMs;
-      btn.classList.toggle("is-active", active);
-      btn.setAttribute("aria-pressed", active ? "true" : "false");
-    }
-    const badge = this.$("twin-timer-status");
-    if (badge) {
-      const secs = selectedMs > 0 ? `${selectedMs >= 1000 && selectedMs % 1000 === 0 ? selectedMs / 1000 : (selectedMs / 1000).toFixed(1)} s` : "";
-      badge.classList.remove("is-running");
-      badge.textContent = selectedMs > 0 ? `Temporizado: ${secs}` : "Modo: Continuo";
-    }
-  }
-
-  _startTimedUi(durationMs) {
-    if (this._timedUiTimer !== null) {
-      window.clearTimeout(this._timedUiTimer);
-    }
-    const ms = Number(durationMs);
-    const secs = `${ms >= 1000 && ms % 1000 === 0 ? ms / 1000 : (ms / 1000).toFixed(1)} s`;
-    const badge = this.$("twin-timer-status");
-    if (badge) {
-      badge.classList.add("is-running");
-      badge.textContent = `Ejecutando ${secs}...`;
-    }
-    this._timedUiTimer = window.setTimeout(() => {
-      this._timedUiTimer = null;
-      this._clearTimedUi();
-    }, ms);
   }
 
   _syncAuxUi(activeCode = null) {
@@ -401,148 +333,11 @@ export class TwinStudioApp {
     }
   }
 
-  _setActiveDemo(key, autoClearMs = 0) {
-    if (this._demoClearTimer !== null) {
-      window.clearTimeout(this._demoClearTimer);
-      this._demoClearTimer = null;
-    }
-    this._activeDemoKey = key;
-    for (const btn of document.querySelectorAll("#twin-demos-grid [data-demo-key]")) {
-      const running = Boolean(key && btn.dataset.demoKey === key);
-      btn.classList.toggle("is-running", running);
-      btn.setAttribute("aria-pressed", running ? "true" : "false");
-    }
-    if (key && autoClearMs > 0) {
-      this._demoClearTimer = window.setTimeout(() => {
-        this._demoClearTimer = null;
-        if (this._activeDemoKey === key) {
-          this._setActiveDemo(null);
-        }
-      }, autoClearMs);
-    }
-  }
-
-  _renderTwinDemos() {
-    const grid = this.$("twin-demos-grid");
-    if (!grid) {
-      return;
-    }
-    const isGuest = this._api.isAuthenticated() && this._api.isGuest();
-    const nodes = [
-      h(
-        "button",
-        {
-          type: "button",
-          class: `gamepad-demo-btn${this._activeDemoKey === "factory-11" ? " is-running" : ""}`,
-          "data-demo-key": "factory-11",
-          "aria-pressed": this._activeDemoKey === "factory-11" ? "true" : "false",
-          onClick: async () => {
-            this._setActiveDemo("factory-11", 7500);
-            const res = await this._sync.sendCommand({ codigo: 11, origen: "WEB" });
-            if (!res?.ok) {
-              this._setActiveDemo(null);
-            }
-          },
-        },
-        "✦ Demo Fábrica (11)"
-      ),
-      h(
-        "button",
-        {
-          type: "button",
-          class: `gamepad-demo-btn${this._activeDemoKey === "preset-turn90" ? " is-running" : ""}`,
-          "data-demo-key": "preset-turn90",
-          "aria-pressed": this._activeDemoKey === "preset-turn90" ? "true" : "false",
-          onClick: async () => {
-            this._setActiveDemo("preset-turn90", 1500);
-            const res = await this._sync.sendCommand({ codigo: 4, origen: "WEB", duracionMs: 1500 });
-            if (!res?.ok) {
-              this._setActiveDemo(null);
-            }
-          },
-        },
-        "⏱ Giro Torreta (1.5 s)"
-      ),
-      h(
-        "button",
-        {
-          type: "button",
-          class: `gamepad-demo-btn${this._activeDemoKey === "preset-scoop" ? " is-running" : ""}`,
-          "data-demo-key": "preset-scoop",
-          "aria-pressed": this._activeDemoKey === "preset-scoop" ? "true" : "false",
-          onClick: async () => {
-            this._setActiveDemo("preset-scoop", 2000);
-            const res = await this._sync.sendCommand({ codigo: 5, origen: "WEB", duracionMs: 2000 });
-            if (!res?.ok) {
-              this._setActiveDemo(null);
-            }
-          },
-        },
-        "⏱ Ciclo Pala (2 s)"
-      ),
-    ];
-
-    for (const rutina of this._rutinas) {
-      const key = `routine-${rutina.id}`;
-      const disabled = isGuest || rutina.activo === false;
-      nodes.push(
-        h(
-          "button",
-          {
-            type: "button",
-            class: `gamepad-demo-btn${this._activeDemoKey === key ? " is-running" : ""}`,
-            "data-demo-key": key,
-            "aria-pressed": this._activeDemoKey === key ? "true" : "false",
-            disabled,
-            title: isGuest ? "Las rutinas guardadas requieren rol Operador o Admin" : `Ejecutar ${rutina.nombre}`,
-            onClick: async () => {
-              if (!this._sync.isReal()) {
-                this._setActiveDemo(key, Math.max(2000, Math.min(8000, Number(rutina.duracion_total_ms) || 5000)));
-                await this._sync.sendCommand({ codigo: 11, origen: "WEB" });
-                this._log("info", `[DEMO] Simulación local de rutina «${rutina.nombre}» (0 POST).`);
-                return;
-              }
-              if (!this._sync.isArmed()) {
-                this._toast("Árma el enlace REAL para ejecutar rutinas guardadas.", "warn");
-                return;
-              }
-              try {
-                this._setActiveDemo(key);
-                await this._api.ejecutarRutina(this._selectedVehicleId, rutina.id);
-                this._toast(`Rutina «${rutina.nombre}» iniciada en modo REAL.`, "ok");
-              } catch (error) {
-                this._setActiveDemo(null);
-                this._toast(error.message, "warn");
-              }
-            },
-          },
-          `▶ ${rutina.nombre}`
-        )
-      );
-    }
-
-    grid.replaceChildren(...nodes);
-  }
-
   async _dispatchGamepadDirection(code) {
-    if (this._timedDurationMs !== null) {
-      const res = await this._sync.sendCommand({
-        codigo: code,
-        origen: "WEB",
-        duracionMs: this._timedDurationMs,
-      });
-      if (res?.ok) {
-        this._startTimedUi(this._timedDurationMs);
-      }
-      return;
-    }
     await this._sync.sendCommand({ codigo: code, origen: "WEB" });
   }
 
   async _releaseGamepadDirection() {
-    if (this._timedDurationMs !== null) {
-      return;
-    }
     await this._sync.sendCommand({ codigo: APP_CONFIG.STOP_CODE, origen: "WEB", esEmergencia: true });
   }
 
@@ -566,14 +361,8 @@ export class TwinStudioApp {
   }
 
   async _emergencyStopAll() {
-    const wasRoutine = Boolean(this._activeDemoKey?.startsWith("routine-"));
     this._joystick?.reset();
-    this._clearTimedUi();
-    this._setActiveDemo(null);
     await this._sync.sendCommand({ codigo: APP_CONFIG.STOP_CODE, origen: "WEB", esEmergencia: true });
-    if (wasRoutine && this._sync.isReal() && this._selectedVehicleId) {
-      this._api.cancelarRutina(this._selectedVehicleId).catch(() => {});
-    }
   }
 
   _handleWsEvent(payload) {
@@ -591,22 +380,8 @@ export class TwinStudioApp {
       if (code === 9 || code === 10) {
         this._auxState.set(code, !this._auxState.get(code));
         this._syncAuxUi();
-      } else if (code === APP_CONFIG.STOP_CODE) {
-        this._setActiveDemo(null);
       }
       this._sync.handleWsCommand(payload);
-      return;
-    }
-    if (kind === "RUTINAS_ACTUALIZADAS") {
-      this._loadTwinRoutines();
-      return;
-    }
-    if ((kind === "RUTINA_INICIADA" || kind === "RUTINA_PASO") && payload.rutina_id) {
-      this._setActiveDemo(`routine-${payload.rutina_id}`);
-      return;
-    }
-    if (["RUTINA_FINALIZADA", "RUTINA_CANCELADA", "RUTINA_INTERRUMPIDA"].includes(kind)) {
-      this._setActiveDemo(null);
     }
   }
 
@@ -653,14 +428,12 @@ export class TwinStudioApp {
     if (info.wsRenderMs !== undefined) {
       this.$("tele-latency").textContent = `${info.wsRenderMs} ms`;
     }
-    if (info.timedRunning === false) {
-      this._clearTimedUi();
-    }
     this._renderModeButtons();
     this._renderVoiceHealth();
   }
 
   _renderModalityTabs(active) {
+    document.querySelector(".studio-grid")?.classList.toggle("is-manual-active", active === "manual");
     for (const btn of document.querySelectorAll("[data-modality]")) {
       const isCur = btn.dataset.modality === active;
       btn.classList.toggle("is-active", isCur);
@@ -850,7 +623,6 @@ export class TwinStudioApp {
       this._selectedVehicleId = Number(event.target.value) || null;
       this._bridge.setSelectedVehicleId(this._selectedVehicleId);
       this._sync.setVehiculo(this._selectedVehicleId);
-      this._loadTwinRoutines();
       if (this._sync.isReal() && this._selectedVehicleId) {
         this._ws.connect(this._selectedVehicleId, this._api.getToken());
       }
@@ -882,11 +654,7 @@ export class TwinStudioApp {
       btn.addEventListener("click", () => this._modalities.select(btn.dataset.modality));
     }
 
-    // Gamepad Manual unificado: Gatillos temporizados + Joystick + Cruceta Auxiliar + Paro central
-    for (const btn of document.querySelectorAll("#twin-gamepad [data-duration-ms]")) {
-      btn.addEventListener("click", () => this._setTimedDuration(Number(btn.dataset.durationMs)));
-    }
-
+    // Gamepad Manual unificado: Joystick + Cruceta Auxiliar + Paro central
     this._joystick = new JoystickPad({
       track: this.$("twin-joystick-track"),
       knob: this.$("twin-joystick-knob"),

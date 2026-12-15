@@ -481,20 +481,65 @@ export class UIRenderer {
     }
   }
 
-  setTimedModeUi({ durationMs, running = false }) {
-    const selectedMs = Number(durationMs) > 0 ? Number(durationMs) : 0;
-    for (const btn of document.querySelectorAll("#mando-gamepad [data-duration-ms]")) {
-      const active = Number(btn.dataset.durationMs) === selectedMs;
-      btn.classList.toggle("is-active", active);
-      btn.setAttribute("aria-pressed", active ? "true" : "false");
+  _demoSvgIcon(kind) {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("class", "gp-icon gp-icon--demo");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("fill", "none");
+    svg.setAttribute("stroke", "currentColor");
+    svg.setAttribute("stroke-width", "2.1");
+    svg.setAttribute("stroke-linecap", "round");
+    svg.setAttribute("stroke-linejoin", "round");
+    svg.setAttribute("aria-hidden", "true");
+
+    const el = (tag, attrs) => {
+      const node = document.createElementNS(ns, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        node.setAttribute(k, v);
+      }
+      return node;
+    };
+
+    if (kind === "routine") {
+      svg.append(
+        el("circle", { cx: "6", cy: "6", r: "2.8" }),
+        el("circle", { cx: "18", cy: "18", r: "2.8" }),
+        el("path", { d: "M8.2 7.8l7.6 8.4M18 6h-5M15 3l3 3-3 3" })
+      );
+    } else if (kind === "preset") {
+      svg.append(
+        el("circle", { cx: "12", cy: "13", r: "8" }),
+        el("path", { d: "M12 9v4l2.5 2.5M9 3h6" })
+      );
+    } else {
+      svg.append(el("polygon", { points: "7 4 20 12 7 20 7 4" }));
     }
-    const badge = this.$("mando-timer-status");
-    if (!badge) {
-      return;
-    }
-    const secs = selectedMs > 0 ? `${selectedMs >= 1000 && selectedMs % 1000 === 0 ? selectedMs / 1000 : (selectedMs / 1000).toFixed(1)} s` : "";
-    badge.classList.toggle("is-running", Boolean(running && selectedMs > 0));
-    badge.textContent = running && selectedMs > 0 ? `Ejecutando ${secs}...` : selectedMs > 0 ? `Temporizado: ${secs}` : "Modo: Continuo";
+    return svg;
+  }
+
+  _buildDemoCard({ key, kind, name, meta, active, disabled, title, onClick }) {
+    const iconTone = kind === "routine" ? " gamepad-demo-card__icon--routine" : kind === "preset" ? " gamepad-demo-card__icon--preset" : "";
+    return h(
+      "button",
+      {
+        type: "button",
+        class: `gamepad-demo-card${active ? " is-running" : ""}`,
+        "data-demo-key": key,
+        "aria-pressed": active ? "true" : "false",
+        disabled: Boolean(disabled),
+        title,
+        onClick,
+      },
+      h("span", { class: `gamepad-demo-card__icon${iconTone}` }, this._demoSvgIcon(kind)),
+      h(
+        "span",
+        { class: "gamepad-demo-card__body" },
+        h("span", { class: "gamepad-demo-card__name", text: name }),
+        h("span", { class: "gamepad-demo-card__meta", text: meta })
+      ),
+      h("span", { class: "gamepad-demo-card__dot", "aria-hidden": "true" })
+    );
   }
 
   renderGamepadDemos({ catalog = [], rutinas = [], canRunRoutines = false, activeKey = null, onRunFactory, onRunRoutine, onRunPreset }) {
@@ -508,38 +553,34 @@ export class UIRenderer {
     const factoryUsable = !hasCatalog || UIRenderer.isUsable(factoryItem);
 
     nodes.push(
-      h(
-        "button",
-        {
-          type: "button",
-          class: `gamepad-demo-btn${activeKey === "factory-11" ? " is-running" : ""}`,
-          "data-demo-key": "factory-11",
-          "aria-pressed": activeKey === "factory-11" ? "true" : "false",
-          disabled: !factoryUsable,
-          title: factoryUsable ? "Demo rápida de fábrica (código 11)" : "No disponible en el catálogo actual",
-          onClick: () => onRunFactory?.(),
-        },
-        "✦ Demo Fábrica (11)"
-      )
+      this._buildDemoCard({
+        key: "factory-11",
+        kind: "factory",
+        name: "Demo Fábrica",
+        meta: "Código 11 · Demostración rápida",
+        active: activeKey === "factory-11",
+        disabled: !factoryUsable,
+        title: factoryUsable ? "Demo rápida de fábrica (código 11)" : "No disponible en el catálogo actual",
+        onClick: () => onRunFactory?.(),
+      })
     );
 
     for (const rutina of rutinas) {
       const key = `routine-${rutina.id}`;
       const allowed = canRunRoutines && rutina.activo !== false;
+      const stepsCount = rutina.pasos?.length || 0;
+      const totalSecs = rutina.duracion_total_ms ? `${(Number(rutina.duracion_total_ms) / 1000).toFixed(1)} s` : "";
       nodes.push(
-        h(
-          "button",
-          {
-            type: "button",
-            class: `gamepad-demo-btn${activeKey === key ? " is-running" : ""}`,
-            "data-demo-key": key,
-            "aria-pressed": activeKey === key ? "true" : "false",
-            disabled: !allowed,
-            title: allowed ? `Ejecutar rutina (${rutina.pasos?.length || 0} pasos)` : "No disponible para tu rol",
-            onClick: () => onRunRoutine?.(rutina),
-          },
-          `▶ ${rutina.nombre}`
-        )
+        this._buildDemoCard({
+          key,
+          kind: "routine",
+          name: rutina.nombre,
+          meta: totalSecs ? `${stepsCount} pasos · ${totalSecs}` : `${stepsCount} pasos`,
+          active: activeKey === key,
+          disabled: !allowed,
+          title: allowed ? `Ejecutar rutina (${stepsCount} pasos)` : "No disponible para tu rol",
+          onClick: () => onRunRoutine?.(rutina),
+        })
       );
     }
 
@@ -549,23 +590,24 @@ export class UIRenderer {
       const usable = UIRenderer.isUsable(item);
       const secs = (Number(item.duracion_ms) / 1000).toFixed(item.duracion_ms % 1000 === 0 ? 0 : 1);
       nodes.push(
-        h(
-          "button",
-          {
-            type: "button",
-            class: `gamepad-demo-btn${activeKey === key ? " is-running" : ""}`,
-            "data-demo-key": key,
-            "aria-pressed": activeKey === key ? "true" : "false",
-            disabled: !usable,
-            title: usable ? `${item.nombre} (${item.duracion_ms} ms)` : "Preset desactivado",
-            onClick: () => onRunPreset?.(item),
-          },
-          `⏱ ${item.nombre} (${secs} s)`
-        )
+        this._buildDemoCard({
+          key,
+          kind: "preset",
+          name: item.nombre,
+          meta: `Pulso ${secs} s · Código ${item.codigo_fisico}`,
+          active: activeKey === key,
+          disabled: !usable,
+          title: usable ? `${item.nombre} (${item.duracion_ms} ms)` : "Preset desactivado",
+          onClick: () => onRunPreset?.(item),
+        })
       );
     }
 
     grid.replaceChildren(...nodes);
+    const countBadge = this.$("mando-demos-count");
+    if (countBadge) {
+      countBadge.textContent = `${nodes.length} ${nodes.length === 1 ? "disponible" : "disponibles"}`;
+    }
   }
 
   setActiveDemoKey(activeKey) {

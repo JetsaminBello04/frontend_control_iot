@@ -51,7 +51,6 @@ export class OrchidIoTApp {
         onDirection: (code) => this._ui.setActiveDirection(code),
         onAuxChange: (auxState) =>
           this._ui.renderGamepadCatalog(this._controller.getCatalog(), auxState),
-        onTimedChange: (info) => this._ui.setTimedModeUi(info),
         onNotice: (msg) => this._ui.toast(msg, "warn"),
         onLog: (level, msg) => this._ui.log(level, msg),
         onRequested: ({ nombre, codigo, origen, duracionMs }) => {
@@ -64,8 +63,6 @@ export class OrchidIoTApp {
           this._ui.setPipeline("http", `${ack.nombre} (${ack.codigo_fisico})`, meta);
           this._ui.log("ok", `HTTP OK: ${ack.nombre} (#${ack.evento_id})`);
           this._refreshDiagnostics();
-    this._ui.setTimedModeUi({ durationMs: null, running: false });
-    this._renderMandoDemos();
           if (this._currentView === "monitoreo") {
             this._loadHistory();
           }
@@ -78,8 +75,6 @@ export class OrchidIoTApp {
             this._ui.setMandoAlert(error.message);
           }
           this._refreshDiagnostics();
-    this._ui.setTimedModeUi({ durationMs: null, running: false });
-    this._renderMandoDemos();
         },
       },
     });
@@ -89,8 +84,6 @@ export class OrchidIoTApp {
       onStatus: (state, text) => {
         this._ui.setLink("wss", state, text);
         this._refreshDiagnostics();
-    this._ui.setTimedModeUi({ durationMs: null, running: false });
-    this._renderMandoDemos();
         if (state === "error") {
           this._controller.handleLinkLoss();
         }
@@ -187,7 +180,6 @@ export class OrchidIoTApp {
     this._ui.setLink("rds", "warn", "Sin verificar");
     this._ui.setLink("wss", "warn", "Desconectado");
     this._refreshDiagnostics();
-    this._ui.setTimedModeUi({ durationMs: null, running: false });
     this._renderMandoDemos();
 
     if (this._query.returnTo === "gemelo") {
@@ -219,8 +211,6 @@ export class OrchidIoTApp {
       this._ui.setLink("rds", "warn", "Sin verificar");
     }
     this._refreshDiagnostics();
-    this._ui.setTimedModeUi({ durationMs: null, running: false });
-    this._renderMandoDemos();
   }
 
   async _initAuthProviders() {
@@ -578,8 +568,6 @@ export class OrchidIoTApp {
   _handleWsEvent(payload) {
     const kind = String(payload.evento || "").toUpperCase();
     this._refreshDiagnostics();
-    this._ui.setTimedModeUi({ durationMs: null, running: false });
-    this._renderMandoDemos();
 
     if (kind === "ESTADO_INICIAL") {
       this._ui.setHardware(Boolean(payload.hardware_conectado));
@@ -765,14 +753,7 @@ export class OrchidIoTApp {
       }
     });
 
-    // Gatillos superiores L1 / R1 (duraciones temporizadas)
-    for (const button of document.querySelectorAll("#mando-gamepad [data-duration-ms]")) {
-      button.addEventListener("click", () => {
-        this._controller.setTimedDuration(Number(button.dataset.durationMs));
-      });
-    }
-
-    // Cruceta derecha de auxiliares continuos/temporizados (5 Alzar pala, 6 Bajar pala)
+    // Cruceta derecha de auxiliares continuos (5 Alzar pala, 6 Bajar pala)
     for (const button of document.querySelectorAll("#mando-gamepad [data-aux-hold]")) {
       const code = Number(button.dataset.auxHold);
       button.addEventListener("pointerdown", (event) => {
